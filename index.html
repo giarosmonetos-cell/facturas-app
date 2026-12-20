@@ -466,6 +466,7 @@ input:focus-visible,select:focus-visible,button:focus-visible,textarea:focus-vis
   <span class="msg" id="msg" role="status"></span>
   <button class="btn" id="bNew">Новый</button>
   <button class="btn" id="bSave">Черновик</button>
+  <button class="btn" id="bIssue" title="Выставить счёт и сохранить в базе, без скачивания PDF">Сохранить</button>
   <button class="btn pri" id="bPdf">Скачать PDF</button>
 </div>
 <div id="cap" style="position:fixed;left:-12000px;top:0;width:794px" aria-hidden="true"></div>
@@ -817,12 +818,12 @@ function fillForm(){
   const lk=!!S.issued;$('lockBox').hidden=!lk;
   document.querySelectorAll('.lockable input,.lockable select,.lockable button,.lockable textarea').forEach(e=>e.disabled=lk);
   $('rectBox').hidden=!S.rect;if(S.rect){$('rReason').value=S.rect.reason||'anul';$('rectInfo').textContent='Исправляет счёт № '+S.rect.num+' от '+fd(S.rect.date)+'. Нумерация — отдельная серия R.'}
-  $('bSave').textContent=lk?'Сохранить оплату':'Черновик';
+  $('bSave').textContent=lk?'Сохранить оплату':'Черновик';$('bIssue').hidden=lk||!$('vAcc').hidden;resetIssue();
   if(ROLE!=='admin'){document.querySelectorAll('#vForm section input,#vForm section select,#vForm section button,#vForm section textarea').forEach(e=>e.disabled=true);$('lockBox').hidden=true;
     if(S.issued)document.querySelectorAll('#segPaid button,#pMethod,#pDate,#pStamp').forEach(e=>e.disabled=false)}
   roleButtons();
 }
-function roleButtons(){if(ROLE==='admin')return;const acc=!$('vAcc').hidden;$('bNew').hidden=true;$('bSave').hidden=acc||!S.issued;$('bPdf').hidden=acc||!S.issued;if(S.issued)$('bSave').textContent='Сохранить оплату'}
+function roleButtons(){if(ROLE==='admin')return;$('bIssue').hidden=true;const acc=!$('vAcc').hidden;$('bNew').hidden=true;$('bSave').hidden=acc||!S.issued;$('bPdf').hidden=acc||!S.issued;if(S.issued)$('bSave').textContent='Сохранить оплату'}
 
 /* ---------- invoice ---------- */
 function totals(){return recT(S)}
@@ -937,6 +938,16 @@ async function issue(){
 $('mkRect').addEventListener('click',()=>{const o=JSON.parse(JSON.stringify(S));const b0=blank();
   S={...b0,lang:o.lang,reg:regOf(o),vat:o.vat,buyer:o.buyer,items:(o.items||[]).map(it=>({...it,qty:-num(it.qty)})),rect:{num:o.num,date:o.date,reason:'anul'},qr:false};
   OPEN=null;numTouched=false;suggestNum();fillForm();render();window.scrollTo(0,0);flash('Исправительный счёт к № '+o.num+' — проверьте суммы и выставьте')});
+/* «Сохранить»: выставить счёт и записать в базу без PDF; второе нажатие подтверждает */
+var issueArm=0;
+function resetIssue(){issueArm=0;const b=$('bIssue');if(b){b.textContent='Сохранить';b.classList.remove('pri')}}
+$('bIssue').addEventListener('click',async()=>{
+  if(S.issued)return;
+  if(!issueArm){issueArm=setTimeout(resetIssue,5000);$('bIssue').textContent='Точно? Ещё раз';$('bIssue').classList.add('pri');flash('После сохранения счёт № '+S.num+' нельзя менять — только исправительным счётом. Нажмите ещё раз.');return}
+  clearTimeout(issueArm);resetIssue();$('bIssue').disabled=true;
+  try{try{await issue()}catch(err){S.issued=false;delete S.hash;delete S.prevHash;delete S.issuedAt;throw err}
+    await saveInvoice();fillForm();render();flash('Счёт '+S.num+' сохранён в базе и попал в учёт')}
+  catch(e){flash('Не получилось: '+(e&&(e.message||e.code)||e),1)}finally{$('bIssue').disabled=false}});
 $('bNew').addEventListener('click',()=>{OPEN=null;S=blank();S.buyer={name:'',extra:'',vat:'',street:'',city:'',country:'NL',iban:''};numTouched=false;suggestNum();fillForm();render();view('form');window.scrollTo(0,0)});
 
 /* ---------- send by email / WhatsApp ---------- */
@@ -1038,7 +1049,7 @@ $('hList').addEventListener('click',e=>{const r=e.target.closest('.hrow');if(!r)
   S={...b0,...c,buyer:{...b0.buyer,...(c.buyer||{})},items:Array.isArray(c.items)&&c.items.length?c.items:b0.items};S.issued=isIssued(c);
   OPEN=S.num;numTouched=true;view('form');fillForm();render();window.scrollTo(0,0);flash(S.issued?'Открыт выставленный счёт '+S.num:'Открыт черновик '+S.num)}
   catch(err){flash('Не удалось открыть счёт: '+(err&&err.message||err),1)}});
-function view(v){if(ROLE==='client')v='client';$('vClient').hidden=v!=='client';document.querySelector('.bar').hidden=v==='client';$('vForm').hidden=v!=='form';$('vHist').hidden=v!=='hist';$('vAcc').hidden=v!=='acc';$('tNew').setAttribute('aria-selected',String(v==='form'));$('tHist').setAttribute('aria-selected',String(v==='hist'));$('tAcc').setAttribute('aria-selected',String(v==='acc'));document.querySelectorAll('#bNew,#bSave,#bPdf').forEach(b=>b.hidden=v==='acc');roleButtons();if(v==='form')requestAnimationFrame(fit)}
+function view(v){if(ROLE==='client')v='client';$('vClient').hidden=v!=='client';document.querySelector('.bar').hidden=v==='client';$('vForm').hidden=v!=='form';$('vHist').hidden=v!=='hist';$('vAcc').hidden=v!=='acc';$('tNew').setAttribute('aria-selected',String(v==='form'));$('tHist').setAttribute('aria-selected',String(v==='hist'));$('tAcc').setAttribute('aria-selected',String(v==='acc'));document.querySelectorAll('#bNew,#bSave,#bPdf').forEach(b=>b.hidden=v==='acc');$('bIssue').hidden=v==='acc'||!!S.issued;roleButtons();if(v==='form')requestAnimationFrame(fit)}
 $('tAcc').addEventListener('click',()=>{renderAcc();view('acc');window.scrollTo(0,0)});
 $('tNew').addEventListener('click',()=>{view('form');window.scrollTo(0,0)});$('tHist').addEventListener('click',()=>{renderHist();rShow();view('hist');window.scrollTo(0,0)});
 
