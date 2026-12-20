@@ -1,0 +1,1443 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="#0f5b45">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Facturas">
+<meta name="description" content="Счета с SEPA QR-кодом и учёт для autónomo в Испании. Работает и без интернета.">
+<title>Счета с QR-кодом</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm bookkeeping tool, the invoice itself is the hero.
+   IDEA: a stack of printed A4 invoices beside an order form.
+   PICTURE: the live invoice preview, white paper on a deep green ground.
+   COLOUR and TYPE: white / ink #0e1512 / ledger green #0f5b45 accent; Inter Tight + Inter.
+   LAYOUT: form column + paper preview; stacks on phones, sticky action bar. */
+:root{color-scheme:light dark;--bg:light-dark(#f3f5f4,#0c1311);--card:light-dark(#fff,#151e1b);--ink:light-dark(#0e1512,#e8efec);--mute:light-dark(#5d6b66,#94a39d);--line:light-dark(#dbe2df,#26332f);--acc:light-dark(#0f5b45,#4fc79c);--accInk:light-dark(#fff,#04140e);--desk:light-dark(#0f5b45,#0a2a21)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+.pg,.pg *{-webkit-text-size-adjust:none;text-size-adjust:none}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,-apple-system,sans-serif;overflow-x:clip;padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+h1,h2{font-family:"Inter Tight",Inter,sans-serif;font-weight:600;margin:0;line-height:1.1}
+input,select,button,textarea{font:inherit;font-size:16px;color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding:20px max(4vw,16px) 8px;max-width:1320px;margin:auto}
+.top h1{font-size:clamp(26px,4vw,36px)}
+.top p{margin:4px 0 0;color:var(--mute);font-size:14px}
+.tabs{display:flex;gap:6px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:4px}
+.tabs button{border:0;background:none;padding:8px 14px;border-radius:9px;min-height:40px;cursor:pointer;color:var(--mute);font-weight:500}
+.tabs button[aria-selected=true]{background:var(--acc);color:var(--accInk)}
+.wrap{max-width:1320px;margin:auto;padding:8px max(4vw,16px) 24px;display:grid;grid-template-columns:minmax(0,440px) minmax(0,1fr);gap:24px;align-items:start}
+@media(max-width:900px){.wrap{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px}
+.card h2{font-size:17px;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+summary{cursor:pointer;font-family:"Inter Tight",sans-serif;font-weight:600;font-size:17px;list-style:none;display:flex;justify-content:space-between}
+summary::after{content:"Изменить";font:500 14px Inter,sans-serif;color:var(--acc)}
+details[open] summary{margin-bottom:12px}details[open] summary::after{content:"Свернуть"}
+label{display:block;font-size:13px;color:var(--mute);margin:0 0 10px}
+label>input,label>select,label>textarea{display:block;width:100%;margin-top:4px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);min-height:44px}
+input:focus-visible,select:focus-visible,button:focus-visible,textarea:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.row3{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,.7fr) minmax(0,1fr);gap:10px}
+.seg{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.seg button{flex:1;border:1px solid var(--line);background:var(--bg);border-radius:10px;min-height:44px;padding:8px;cursor:pointer;font-weight:500}
+.seg button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:var(--accInk)}
+.item{border-top:1px dashed var(--line);padding-top:12px;margin-top:4px}
+.btn{white-space:nowrap;border:1px solid var(--line);background:var(--card);border-radius:10px;min-height:44px;padding:8px 14px;cursor:pointer;font-weight:500}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:var(--accInk)}
+.btn.sm{min-height:36px;padding:4px 10px;font-size:14px}
+.link{border:0;background:none;color:var(--acc);cursor:pointer;font-weight:500;padding:6px 0;min-height:36px}
+.hint{font-size:13px;color:var(--mute);margin:4px 0 0}
+.err{color:#c23b2a}
+</style>
+<header class="top">
+  <div><h1>Счета с QR-кодом</h1><p>Испанская фактура + перевод, SEPA QR для оплаты, PDF</p></div>
+  <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><div id="who" hidden><span id="whoTxt"></span><span id="syncTxt"></span><button class="link" id="logout" type="button">Выйти</button></div><button class="btn" id="instBtn" hidden>⬇ Установить на компьютер</button><div class="tabs" role="tablist">
+    <button role="tab" id="tNew" aria-selected="true">Счёт</button>
+    <button role="tab" id="tHist" aria-selected="false">История <span id="hCount"></span></button>
+    <button role="tab" id="tAcc" aria-selected="false">Учёт</button>
+  </div></div>
+</header>
+
+<main class="wrap" id="vForm">
+<section>
+  <div class="card" id="lockBox" hidden style="border-color:var(--acc)">
+    <h2>Счёт выставлен</h2>
+    <p class="hint" style="margin:0 0 10px">По испанским правилам выставленный счёт нельзя менять. Покупателя, суммы и позиции можно исправить только исправительным счётом (factura rectificativa). Оплату отмечать можно.</p>
+    <button class="btn pri" id="mkRect">Создать исправительный счёт</button>
+  </div>
+  <div class="card lockable" id="rectBox" hidden>
+    <h2>Исправительный счёт</h2>
+    <p class="hint" style="margin:0 0 10px" id="rectInfo"></p>
+    <label>Причина<select id="rReason"><option value="anul">Полная отмена сделки</option><option value="dev">Возврат товара</option><option value="err">Исправление ошибки в счёте</option><option value="desc">Скидка после продажи</option></select></label>
+    <p class="hint">Суммы со знаком минус уменьшают доход. Для полной отмены оставьте позиции как есть.</p>
+  </div>
+  <div class="card" id="firstRun" hidden style="border-color:var(--acc)">
+    <h2>Добро пожаловать</h2>
+    <p class="hint" style="margin:0 0 10px">Сначала заполните свои реквизиты — они печатаются на каждом счёте: имя, NIF, адрес, IBAN.</p>
+    <button class="btn pri" id="frGo">Заполнить реквизиты</button>
+  </div>
+  <div class="card lockable">
+    <h2>Счёт</h2>
+    <div class="row">
+      <label>Номер<input id="fNum" autocomplete="off"></label>
+      <label>Дата выставления<input id="fDate" type="date"></label>
+    </div>
+    <label>Дата продажи, если была раньше (необязательно)<input id="fOdate" type="date"></label>
+    <label>Второй язык (перевод на 2-й странице)
+      <select id="fLang"><option value="nl">Нидерландский</option><option value="en">Английский</option><option value="pl">Польский</option><option value="de">Немецкий</option><option value="">Только испанский</option></select>
+    </label>
+  </div>
+
+  <div class="card lockable">
+    <h2>Покупатель <select id="fClient" class="btn sm" aria-label="Выбрать клиента"></select></h2>
+    <label>Компания / имя<input id="bName"></label>
+    <label>Доп. строка (необязательно)<input id="bExtra" placeholder="напр. NIP / REGON"></label>
+    <div class="row">
+      <label>НДС-номер (VAT)<input id="bVat" placeholder="BE0671802105"></label>
+      <label>Страна<select id="bCountry"></select></label>
+    </div>
+    <p class="hint" style="margin:-4px 0 10px"><a href="https://ec.europa.eu/taxation_customs/vies/" target="_blank" rel="noopener">Проверить НДС-номер в VIES</a> — для продажи с 0 % номер должен быть действующим. Сохраните снимок проверки.</p>
+    <label>Улица, дом<input id="bStreet"></label>
+    <label>Индекс и город<input id="bCity"></label>
+    <div class="row"><label>Телефон<input id="bTel" type="tel"></label><label>Email<input id="bMail" type="email"></label></div>
+    <label>IBAN покупателя (необязательно)<input id="bIban"></label>
+    <p class="hint" id="vatHint"></p>
+  </div>
+
+  <div class="card lockable">
+    <h2>Позиции <button class="link" id="addItem">+ Добавить</button></h2>
+    <div id="items"></div>
+    <label style="margin-top:12px">Режим НДС
+      <select id="fReg"><option value="eu">0 % — продажа фирме в ЕС (освобождение, ст. 25)</option><option value="gen">21 % — обычный испанский НДС</option><option value="rebu">REBU — особый режим для коллекционных предметов</option><option value="exp">0 % — экспорт за пределы ЕС (ст. 21)</option></select>
+    </label>
+    <p class="hint" id="regHint"></p>
+  </div>
+
+  <div class="card">
+    <h2>Оплата</h2>
+    <div class="seg" id="segPaid">
+      <button data-v="no" aria-pressed="true">Не оплачен</button>
+      <button data-v="yes" aria-pressed="false">Оплачен</button>
+    </div>
+    <div id="paidBox" hidden>
+      <div class="row">
+        <label>Способ<select id="pMethod"><option value="cash">Наличными</option><option value="transfer">Переводом</option></select></label>
+        <label>Дата оплаты<input id="pDate" type="date"></label>
+      </div>
+      <label style="display:flex;gap:10px;align-items:center;color:var(--ink);font-size:15px"><input type="checkbox" id="pStamp" checked style="width:22px;height:22px;min-height:0;margin:0"> Штамп «Оплачено» на счёте</label>
+    </div>
+    <div id="dueBox">
+      <label>Срок оплаты (необязательно)<input id="pDue" type="date"></label>
+      <label style="display:flex;gap:10px;align-items:center;color:var(--ink);font-size:15px"><input type="checkbox" id="pQr" checked style="width:22px;height:22px;min-height:0;margin:0"> QR-код для оплаты переводом</label>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Отправить клиенту</h2>
+    <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn" id="sendMail">✉️ По почте</button><button class="btn" id="sendWa">💬 WhatsApp</button></div>
+    <p class="hint" id="sendHint"></p>
+  </div>
+
+  <details class="card" id="sellerBox">
+    <summary>Мои реквизиты</summary>
+    <label>Имя<input id="sName"></label>
+    <div class="row"><label>NIF<input id="sNif"></label><label>NIF-IVA<input id="sVat"></label></div>
+    <label>Адрес<input id="sAddr"></label>
+    <label>IBAN<input id="sIban"></label>
+    <div class="row"><label>BIC<input id="sBic"></label><label>Банк<input id="sBank"></label></div>
+    <div class="row"><label>Телефон<input id="sTel" type="tel" autocomplete="tel"></label><label>Email<input id="sMail" type="email" autocomplete="email"></label></div>
+    <p class="hint">Сохраняются автоматически.</p>
+  </details>
+</section>
+
+<style>
+.desk{position:sticky;top:12px;background:var(--desk);border-radius:18px;padding:clamp(12px,2.4vw,24px);display:grid;gap:16px}
+.desk .cap{color:#d6efe5;font-size:13px;display:flex;justify-content:space-between;gap:8px}
+.sheetBox{position:relative;width:100%;overflow:hidden;border-radius:4px;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+.sheetBox>.pg{position:absolute;left:0;top:0;transform-origin:0 0}
+@media(max-width:900px){.desk{position:static}}
+/* the printed invoice: fixed A4 at 96 dpi */
+.pg{width:794px;min-height:1123px;background:#fff;color:#1b2420;padding:0 64px 34px;font:12px/1.45 Arial,Helvetica,sans-serif;display:flex;flex-direction:column;border-top:10px solid #0f5b45}
+.pg .ban{margin:16px 0 0;text-align:center;font-weight:700;font-size:9.5px;letter-spacing:.8px;color:#0f5b45;background:#e8f2ee;border-radius:4px;padding:6px}
+.pg .hd{display:flex;justify-content:space-between;align-items:flex-end;gap:24px;padding:32px 0 18px;border-bottom:1px solid #d5ddd9}
+.pg .ttl{font-size:34px;font-weight:700;letter-spacing:2px;color:#0f5b45;line-height:1}
+.pg .sn{margin-top:9px;font-size:11.5px;color:#5b6a64;letter-spacing:.4px}
+.pg .n{text-align:right}
+.pg .bc{display:block;margin:0 0 6px auto;height:40px;image-rendering:pixelated}
+.pg .nl{font-size:8px;letter-spacing:.9px;text-transform:uppercase;color:#7a8781}
+.pg .n b{display:block;font-size:18px;color:#1b2420;letter-spacing:.5px;margin-top:1px}
+.pg .lb{font-size:8px;font-weight:700;letter-spacing:1px;color:#0f5b45;text-transform:uppercase;margin-bottom:5px}
+.pg .dt{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:18px}
+.pg .dt>div{background:#f4f7f6;border-radius:6px;padding:9px 12px;font-size:12.5px;font-weight:700}
+.pg .pt{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}
+.pg .pt>div{border:1px solid #d5ddd9;border-radius:8px;padding:14px 16px;font-size:11.5px;line-height:1.55;color:#3c4843;min-height:132px}
+.pg .pt b{display:block;font-size:13.5px;color:#1b2420;margin-bottom:4px;line-height:1.3}
+.pg table{width:100%;border-collapse:collapse}
+.pg .it{margin-top:24px;font-size:11.5px}
+.pg .it th{background:#0f5b45;color:#fff;font-size:8px;letter-spacing:.9px;text-align:left;padding:9px 10px;text-transform:uppercase;font-weight:700}
+.pg .it th:first-child{border-radius:6px 0 0 6px}.pg .it th:last-child{border-radius:0 6px 6px 0}
+.pg .it td{padding:11px 10px;border-bottom:1px solid #e3e9e6;color:#1b2420}
+.pg .it td:first-child{color:#7a8781}
+.pg .r{text-align:right;white-space:nowrap}
+.pg .tot{margin:14px 0 0 auto;width:330px;font-size:12px}
+.pg .tot td{padding:6px 10px;color:#3c4843}
+.pg .tot tr.g td{background:#0f5b45;color:#fff;font-weight:700;font-size:14px;padding:11px 10px}
+.pg .tot tr.g td:first-child{border-radius:6px 0 0 6px}.pg .tot tr.g td:last-child{border-radius:0 6px 6px 0}
+.pg .sec{margin-top:26px;padding-bottom:6px;border-bottom:1px solid #d5ddd9}
+.pg p{margin:8px 0 0;font-size:9.5px;line-height:1.55;color:#5b6a64}
+.pg p b{color:#3c4843;font-weight:700}
+.pg .bank{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-top:12px;background:#f4f7f6;border-radius:8px;padding:14px 16px}
+.pg .bank dl{display:grid;grid-template-columns:110px 1fr;gap:5px 0;margin:0;font-size:11.5px}
+.pg .bank dt{color:#7a8781;font-size:10.5px}.pg .bank dd{margin:0;color:#1b2420}
+.pg .bank img{width:132px;height:132px;image-rendering:pixelated;flex:none;background:#fff;padding:6px;border-radius:6px;box-sizing:border-box}
+.pg .qn{font-size:9.5px;color:#7a8781;margin-top:8px}
+.pg .sg{display:flex;justify-content:space-between;gap:48px;margin-top:auto;padding-top:56px}
+.pg .sg div{flex:1;border-top:1px solid #9aa7a1;padding-top:6px;font-size:8px;color:#7a8781;text-transform:uppercase;letter-spacing:.7px}
+.pg .ft{display:flex;justify-content:space-between;gap:16px;margin-top:22px;padding-top:9px;border-top:1px solid #e3e9e6;font-size:8.5px;color:#9aa7a1}
+.pg .sum{position:relative}
+.pg .stamp{position:absolute;left:34px;top:0;transform:rotate(-12deg);border:3px solid #1f7a4d;color:#1f7a4d;border-radius:10px;padding:9px 20px 8px;text-align:center;font-weight:700;letter-spacing:4px;font-size:28px;line-height:1;opacity:.88}
+.pg .stamp small{display:block;font-size:10.5px;letter-spacing:1.5px;margin-top:6px}
+.rg{width:794px;min-height:1123px;background:#fff;color:#1b2420;padding:0 48px 34px;font:11px/1.4 Arial,Helvetica,sans-serif;border-top:10px solid #0f5b45;display:flex;flex-direction:column}
+.rg h3{font-size:21px;color:#0f5b45;margin:30px 0 6px;letter-spacing:1.5px}
+.rg .sub{color:#5b6a64;font-size:10.5px;margin-bottom:18px}
+.rg table{width:100%;border-collapse:collapse}
+.rg th{background:#0f5b45;color:#fff;font-size:7.5px;letter-spacing:.7px;text-transform:uppercase;text-align:left;padding:8px 6px}
+.rg td{padding:7px 6px;border-bottom:1px solid #e3e9e6;font-size:9.5px;vertical-align:top}
+.rg .r{text-align:right;white-space:nowrap}
+.rg tr.t td{font-weight:700;border-top:2px solid #0f5b45;border-bottom:0;background:#f4f7f6;padding:9px 6px}
+.rg .rs{display:flex;gap:24px;justify-content:flex-end;margin-top:12px;font-size:10.5px;color:#3c4843}
+.rg .ft{margin-top:auto;padding-top:9px;border-top:1px solid #e3e9e6;font-size:8.5px;color:#9aa7a1;display:flex;justify-content:space-between}
+</style>
+<section class="desk" aria-label="Предпросмотр">
+  <div class="cap"><span id="capTxt">Предпросмотр</span><span id="totTxt"></span></div>
+  <div id="sheets" style="display:grid;gap:16px"></div>
+</section>
+</main>
+
+<style>
+#vHist{max-width:900px;margin:auto;padding:8px max(4vw,16px) 24px}
+.hrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:8px;cursor:pointer;width:100%;text-align:left}
+.hrow b{font-family:"Inter Tight",sans-serif}
+.hrow .m{color:var(--mute);font-size:14px}
+.hrow .a{text-align:right;white-space:nowrap;font-weight:600}
+.tag{font-size:12px;padding:2px 8px;border-radius:99px;background:var(--bg);border:1px solid var(--line)}
+.tag.u{color:#b8541a;border-color:#e7b896}
+.bar{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);padding:10px max(4vw,16px) calc(10px + env(safe-area-inset-bottom));display:flex;gap:10px;justify-content:flex-end;align-items:center;z-index:5}
+.bar .msg{margin-right:auto;font-size:14px;color:var(--mute)}
+</style>
+<style>
+#auth{position:fixed;inset:0;z-index:40;background:var(--bg);display:grid;place-items:center;padding:20px;overflow:auto}
+#auth[hidden]{display:none}
+.authCard{width:min(420px,100%);background:var(--card);border:1px solid var(--line);border-radius:18px;padding:24px}
+.authCard h1{font-size:30px;margin-bottom:4px}
+#who{display:flex;gap:10px;align-items:center;font-size:13px;color:var(--mute);flex-wrap:wrap}
+#who[hidden]{display:none}
+#who b{color:var(--ink);font-weight:600}
+#syncTxt{color:#b8541a}
+#vClient{max-width:820px;margin:auto;padding:8px max(4vw,16px) 40px}
+.ccard{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-bottom:10px;align-items:center}
+.ccard .cl{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}.ccard .cl b{font:600 18px "Inter Tight",sans-serif}.ccard .cl span{color:var(--mute);font-size:14px}
+.ccard .ca{font:600 20px "Inter Tight",sans-serif;text-align:right;white-space:nowrap}
+.ccard .cs{font-size:14px;color:var(--mute)}.ccard .cs.ok{color:var(--acc)}.ccard .cs.over{color:#c23b2a}
+.ccard .cb{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+.urow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;padding:10px 0;border-bottom:1px solid var(--line);align-items:center}
+.urow select{min-height:36px;border:1px solid var(--line);border-radius:8px;background:var(--bg);font-size:15px}
+.urow .m{color:var(--mute);font-size:13px}
+.pay dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 14px;margin:0 0 12px;color:#fff}.pay dt{opacity:.7}.pay dd{margin:0;font-weight:600;overflow-wrap:anywhere}
+.pay img{width:220px;height:220px;background:#fff;padding:10px;border-radius:12px;image-rendering:pixelated}
+.pay label{color:#fff}.pay label>input{background:#fff;color:#111}
+</style>
+<div id="auth" hidden>
+  <form id="authForm" class="authCard" novalidate>
+    <h1>Facturas</h1>
+    <p class="hint" id="authSub" style="margin:0 0 16px">Вход для администратора, бухгалтера и клиентов</p>
+    <div id="authFields">
+      <label>E-mail<input id="aEmail" type="email" autocomplete="username"></label>
+      <label id="aPassL">Пароль<input id="aPass" type="password" autocomplete="current-password" minlength="8"></label>
+      <label id="aCodeL" hidden>Код приглашения<input id="aCode" autocomplete="off" autocapitalize="characters" placeholder="напр. K7M2Q9XW"></label>
+      <button class="btn pri" type="submit" id="aGo" style="width:100%;margin-top:6px">Войти</button>
+      <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:8px"><button class="link" type="button" id="aMode">Регистрация по приглашению</button><button class="link" type="button" id="aForgot">Забыли пароль?</button></div>
+    </div>
+    <p class="hint" id="aMsg" role="status" aria-live="polite"></p>
+    <button class="btn" type="button" id="aOut" hidden>Выйти</button>
+  </form>
+</div>
+<main id="vClient" hidden>
+  <h2 id="cTitle" style="font-size:24px;margin:8px 0 4px"></h2>
+  <p class="hint" style="margin:0 0 16px">Здесь ваши счета: скачать PDF, оплатить по QR-коду, сообщить об оплате.</p>
+  <div id="cList"></div>
+</main>
+<main id="vHist" hidden>
+  <div class="card" style="margin-bottom:16px">
+    <h2>Реестр счетов</h2>
+    <label>Период<select id="rType"><option value="m">Месяц</option><option value="q">Квартал</option><option value="y">Год</option><option value="c">Свой период</option></select></label>
+    <div id="rbM"><label>Месяц<input id="rMonth" type="month"></label></div>
+    <div id="rbQ" class="row" hidden><label id="rQl">Квартал<select id="rQ"><option value="1">I (янв–мар)</option><option value="2">II (апр–июн)</option><option value="3">III (июл–сен)</option><option value="4">IV (окт–дек)</option></select></label><label>Год<input id="rYear" inputmode="numeric" maxlength="4"></label></div>
+    <div id="rbC" class="row" hidden><label>С<input id="rFrom" type="date"></label><label>По<input id="rTo" type="date"></label></div>
+    <p class="hint" id="rInfo"></p>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:10px"><button class="btn pri" id="rPdf">Реестр PDF</button><button class="btn" id="rCsv">Таблица CSV (Excel)</button></div>
+  </div>
+  <div id="hList"></div>
+  <p class="hint" id="hEmpty">Счета появятся здесь после скачивания PDF или сохранения.</p>
+</main>
+
+
+<style>
+#vAcc{max-width:1100px;margin:auto;padding:8px max(4vw,16px) 24px}
+.aper{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:14px}
+.aper select{min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--card);padding:8px 12px}
+.aper .seg{margin:0;flex:1 1 320px}
+.sub{display:flex;gap:6px;overflow-x:auto;margin-bottom:12px;padding-bottom:2px}
+.sub button{flex:none;border:1px solid var(--line);background:var(--card);border-radius:99px;min-height:40px;padding:6px 14px;cursor:pointer;font-weight:500;white-space:nowrap}
+.sub button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.kp{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:14px}
+@media(max-width:760px){.kp{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.kp div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
+.kp div.hl{background:var(--acc);border-color:var(--acc);color:var(--accInk)}
+.kp span{display:block;font-size:13px;opacity:.8}
+.kp b{display:block;font:600 clamp(20px,3.2vw,28px)/1.15 "Inter Tight",sans-serif;margin-top:4px;white-space:nowrap}
+.kp small{font-size:12px;opacity:.75}
+.acols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:start}
+@media(max-width:900px){.acols{grid-template-columns:minmax(0,1fr)}}
+.tx{width:100%;border-collapse:collapse;font-size:15px}
+.tx td{padding:8px 0;border-bottom:1px solid var(--line);vertical-align:top}
+.tx td:last-child{text-align:right;white-space:nowrap;font-weight:600;padding-left:12px}
+.tx tr.big td{font-size:17px;border-bottom:0;padding-top:12px}
+.tx tr.hd td{font-size:12px;color:var(--mute);text-transform:none;font-weight:600;padding-top:14px;border-bottom:0}
+.tx small{display:block;color:var(--mute);font-size:12.5px;font-weight:400}
+.ln{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:10px 0;border-bottom:1px solid var(--line);align-items:center}
+.ln .m{color:var(--mute);font-size:13.5px}
+.ln .a{text-align:right;white-space:nowrap;font-weight:600}
+.ln .x{display:flex;gap:6px;justify-content:flex-end;align-items:center;flex-wrap:wrap}
+.ln.ed{cursor:pointer}
+.over{color:#c23b2a}.ok{color:var(--acc)}
+.af{border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px;background:var(--bg)}
+.af label>input,.af label>select{background:var(--card)}
+.ck{display:flex;gap:10px;align-items:center;color:var(--ink);font-size:15px}
+.ck input{width:22px;height:22px;min-height:0;margin:0}
+.dl{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 12px;align-items:baseline;padding:8px 0;border-bottom:1px solid var(--line)}
+.dl b{font-family:"Inter Tight",sans-serif;white-space:nowrap}
+.dl .d{white-space:nowrap;font-size:13px;color:var(--mute)}
+.att{border:1px solid var(--line);border-radius:12px;padding:12px;margin:12px 0 4px;background:var(--card)}
+.atH{font-size:13px;color:var(--mute);margin-bottom:8px}
+.atl{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px}.atl:empty{display:none}
+.th{position:relative;width:84px;height:110px;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--bg);display:grid;place-items:center;cursor:pointer;font-size:12px;color:var(--mute);text-align:center;padding:0}
+.th img{width:100%;height:100%;object-fit:cover}.th img:not([src]){display:none}
+.th .pt{position:absolute;left:4px;bottom:4px;background:#c23b2a;color:#fff;font-size:10px;font-weight:700;padding:1px 5px;border-radius:4px}
+.th .rm{position:absolute;top:2px;right:2px;width:28px;height:28px;border-radius:99px;border:0;background:rgba(0,0,0,.6);color:#fff;font-size:16px;line-height:1;cursor:pointer}
+.atB{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px}.atB label.btn{margin:0;display:inline-flex;align-items:center;color:var(--ink);font-size:15px}
+#viewer{position:fixed;inset:0;z-index:20;background:#0d1210;display:flex;flex-direction:column;padding:max(12px,env(safe-area-inset-top)) 12px 12px}
+#viewer[hidden]{display:none}
+#viewer .btn{color:var(--ink)}
+#viewer .vb{display:flex;gap:8px;justify-content:space-between;align-items:center;color:#fff;margin-bottom:8px}
+#viewer .vc{flex:1;overflow:auto;display:grid;place-items:center}
+#viewer img{max-width:100%;height:auto;background:#fff}
+.ocr{outline:2px solid #e0a526;outline-offset:1px}
+.note{background:var(--bg);border:1px dashed var(--line);border-radius:12px;padding:12px;font-size:14px}
+</style>
+<main id="vAcc" hidden>
+  <div class="aper">
+    <select id="aYear" aria-label="Год"></select>
+    <div class="seg" id="aQ"><button data-q="1">I кв.</button><button data-q="2">II кв.</button><button data-q="3">III кв.</button><button data-q="4">IV кв.</button><button data-q="0">Год</button></div>
+  </div>
+  <div class="sub" id="aSub"><button data-s="ov" aria-pressed="true">Обзор и налоги</button><button data-s="ex" aria-pressed="false">Расходы</button><button data-s="fx" aria-pressed="false">Основные средства</button><button data-s="rp" aria-pressed="false">Отчёты и сроки</button><button data-s="st" aria-pressed="false">Данные</button></div>
+  <div class="kp" id="aKp"></div>
+  <div class="card" id="aImp" hidden><h2>Прежние счета</h2><p class="hint" style="margin:0 0 10px" id="aImpTxt"></p><button class="btn pri" id="aImpBtn">Добавить в учёт</button></div>
+
+  <section data-p="ov" class="acols">
+    <div>
+      <div class="card"><h2 id="aTaxH">Модель 303 — НДС</h2><table class="tx" id="a303"></table></div>
+      <div class="card"><h2 id="a130H">Модель 130 — аванс IRPF</h2><table class="tx" id="a130"></table><p class="hint" id="aTaxNote"></p></div>
+    </div>
+    <div>
+      <div class="card"><h2>Счета за период</h2><div id="aInv"></div></div>
+      <div class="card"><h2>Ближайшие сроки</h2><div id="aDue"></div></div>
+    </div>
+  </section>
+
+  <section data-p="ex" hidden>
+    <div class="card"><h2>Расходы за период <span style="display:flex;gap:14px"><button class="link" id="aOcrExp" hidden>📷 По фото</button><button class="link" id="aAddExp">+ Добавить</button></span></h2>
+      <form id="expForm" class="af" hidden>
+        <div class="row"><label>Дата счёта<input id="eDate" type="date" required></label><label>Категория<select id="eCat"></select></label></div>
+        <label>У кого куплено<select id="eOrig"><option value="es">Испанская фирма или autónomo (factura с НДС)</option><option value="eu">Фирма из другой страны ЕС (без НДС, по VAT-номеру)</option><option value="rebu">Дилер по режиму REBU (НДС внутри цены)</option><option value="priv">Частное лицо или без НДС</option></select></label>
+        <label>Поставщик / продавец<input id="eSup" list="supList"></label><datalist id="supList"></datalist>
+        <div class="row"><label>NIF / VAT поставщика<input id="eNif"></label><label>№ его счёта<input id="eNum"></label></div>
+        <label>Что куплено<input id="eDesc"></label>
+        <div class="row"><label>Валюта счёта<select id="eCur"><option>EUR</option><option>USD</option><option>GBP</option><option>CHF</option><option>PLN</option><option>CZK</option><option>SEK</option><option>DKK</option><option>NOK</option><option>HUF</option><option>RON</option><option>JPY</option></select></label><label id="eFxL" hidden>Курс: 1 € = <input id="eFx" inputmode="decimal" placeholder="1,0000"></label></div>
+        <div class="row"><label id="eBaseL">Сумма без НДС, €<input id="eBase" inputmode="decimal" placeholder="0,00"></label><label id="eVatL">НДС<select id="eVat"><option value="21">21 %</option><option value="10">10 %</option><option value="4">4 %</option><option value="0">0 %</option></select></label></div>
+        <label class="ck" id="eDedL"><input type="checkbox" id="eDed" checked> НДС можно принять к вычету (есть полная factura на мой NIF)</label>
+        <div class="att">
+          <div class="atH">Оригинал счёта (скан, фото или PDF)</div>
+          <div class="atl" id="eAtt"></div>
+          <div class="atB"><label class="btn sm">📷 Сфотографировать<input id="eCam" type="file" accept="image/*" capture="environment" hidden></label><label class="btn sm">📄 Скан, фото или PDF<input id="eFile" type="file" accept="image/*,application/pdf" multiple hidden></label></div>
+          <div id="eOcrBox" hidden style="margin:4px 0 8px"><button type="button" class="btn sm pri" id="eOcr">✨ Распознать и заполнить</button><p class="hint" id="eOcrSt" hidden aria-live="polite"></p></div>
+          <label class="ck" style="font-size:14px"><input type="checkbox" id="eEnh" checked> Обработать фото как скан: ч/б и чёткий текст</label>
+          <p class="hint" id="eDoc">Можно приложить несколько страниц. Храните оригиналы 4 года — этого требует Hacienda.</p>
+        </div>
+        <p class="hint" id="eSum"></p>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:8px"><button class="btn pri" type="submit" id="eSave">Сохранить расход</button><button class="btn" type="button" id="eCancel">Отмена</button><button class="btn" type="button" id="eDel" hidden style="margin-left:auto;color:#c23b2a">Удалить</button></div>
+      </form>
+      <div id="aExp"></div>
+    </div>
+  </section>
+
+  <section data-p="fx" hidden>
+    <div class="card"><h2>Основные средства <button class="link" id="aAddFx">+ Добавить</button></h2>
+      <p class="hint" style="margin:0 0 10px">Вещи для работы дороже 300 €, которые служат больше года: ноутбук, телефон, витрина, сканер. Их стоимость уходит в расходы частями (амортизация по упрощённой таблице).</p>
+      <form id="fxForm" class="af" hidden>
+        <label>Что это<input id="xName" required></label>
+        <div class="row"><label>Дата покупки<input id="xDate" type="date" required></label><label>Тип<select id="xCat"></select></label></div>
+        <div class="row"><label>Цена без НДС, €<input id="xCost" inputmode="decimal" placeholder="0,00"></label><label>НДС<select id="xVat"><option value="21">21 %</option><option value="10">10 %</option><option value="4">4 %</option><option value="0">0 %</option></select></label></div>
+        <div class="row"><label>Поставщик<input id="xSup"></label><label>Продано / списано (дата)<input id="xEnd" type="date"></label></div>
+        <p class="hint" id="xSum"></p>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:8px"><button class="btn pri" type="submit">Сохранить</button><button class="btn" type="button" id="xCancel">Отмена</button><button class="btn" type="button" id="xDel" hidden style="margin-left:auto;color:#c23b2a">Удалить</button></div>
+      </form>
+      <div id="aFx"></div>
+    </div>
+  </section>
+
+  <section data-p="rp" hidden class="acols">
+    <div>
+      <div class="card"><h2>Модель 349 — операции в ЕС</h2><div id="a349"></div></div>
+      <div class="card" id="c390"><h2>Год: 390, 347 и Renta</h2><div id="aYearRep"></div></div>
+    </div>
+    <div>
+      <div class="card"><h2>Книги учёта для гестора</h2>
+        <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn" id="aCsvI">Выставленные счета</button><button class="btn" id="aCsvE">Полученные счета и расходы</button><button class="btn" id="aCsvF">Основные средства</button><button class="btn" id="aCsvS">Сводка по налогам</button></div>
+        <button class="btn pri" id="aZip" style="margin-top:10px">Архив для гестора (ZIP)</button>
+        <p class="hint">Libro registro de facturas expedidas / recibidas / bienes de inversión за выбранный период. CSV открывается в Excel и Numbers. В ZIP — все книги, PDF выставленных счетов и сканы полученных за период.</p></div>
+      <div class="card"><h2>Проверка счетов</h2><div id="aChk"></div><button class="btn sm" id="aChain" style="margin-top:8px">Проверить цепочку подписей</button></div>
+    </div>
+  </section>
+
+  <section data-p="st" hidden class="acols">
+    <div>
+      <div class="card"><h2>Настройки учёта</h2>
+        <label>Режим IRPF<select id="cMode"><option value="eds">Estimación directa simplificada (обычно у autónomo)</option><option value="edn">Estimación directa normal</option></select></label>
+        <label>Gastos de difícil justificación, % (2026: 5 %, максимум 2000 € в год)<input id="cDj" inputmode="decimal"></label>
+        <div class="row"><label>Остаток товара на 1 января, €<input id="cEi" inputmode="decimal" placeholder="0,00"></label><label>Остаток товара на 31 декабря, €<input id="cEf" inputmode="decimal" placeholder="0,00"></label></div>
+        <p class="hint">Остатки — по цене покупки, для выбранного года. Нужны для годового расчёта: непроданный товар не уменьшает прибыль.</p>
+      </div>
+      <div class="card" id="usersBox" hidden><h2>Пользователи и роли</h2>
+        <p class="hint" style="margin:0 0 10px"><b>Бухгалтер</b> видит все счета и расходы, вносит расходы, отмечает оплаты и выгружает отчёты, но не выставляет счета и не меняет реквизиты. <b>Клиент</b> видит только свои счета: PDF, оплата по QR, «Я оплатил».</p>
+        <div id="uList"></div>
+        <form id="invForm" class="af" style="margin-top:12px">
+          <div class="row"><label>E-mail<input id="iEmail" type="email" autocomplete="off"></label><label>Роль<select id="iRole"><option value="client">Клиент</option><option value="accountant">Бухгалтер</option><option value="admin">Администратор</option></select></label></div>
+          <label id="iCliL">Какой клиент (по НДС-номеру; для смены роли на «клиент» тоже берётся отсюда)<select id="iCli"></select></label>
+          <button class="btn pri" type="submit">Создать приглашение</button>
+          <div id="iOut"></div>
+        </form>
+      </div>
+      <div class="card" id="apiBox" hidden><h2>Распознавание счетов</h2>
+        <p class="hint" style="margin:0 0 10px">Вне claude.ai распознавание работает через ваш ключ Anthropic API (console.anthropic.com). Ключ хранится только в этом браузере, фото счетов уходят напрямую в Anthropic. Оплата — по тарифам API.</p>
+        <label>Ключ API<input id="apiKey" type="password" autocomplete="off" placeholder="sk-ant-…"></label>
+        <button class="btn sm" id="apiSave">Сохранить ключ</button></div>
+      <div class="card"><h2>Резервная копия</h2>
+        <p class="hint" style="margin:0 0 10px">Все счета, расходы, основные средства и настройки в одном файле. Фото чеков хранятся отдельно в приложении.</p>
+        <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn pri" id="bkOut">Скачать копию</button><label class="btn" style="margin:0;display:inline-flex;align-items:center;color:var(--ink);font-size:16px">Восстановить из файла<input id="bkIn" type="file" accept="application/json,.json" style="display:none"></label></div>
+      </div>
+    </div>
+    <div>
+      <div class="card"><h2>Что приложение делает, а что нет</h2><div class="note" id="vfNote">
+        <p style="margin:0 0 8px"><b>Делает:</b> счета по RD 1619/2012 с последовательной нумерацией по сериям, исправительные счета (серия R), запрет правки выставленных счетов, цепочку хэшей SHA-256, книги учёта, расчёт 303, 130, 349, 390, 347 и сроки.</p>
+        <p style="margin:0 0 8px"><b>Не делает:</b> не подаёт декларации и не отправляет записи о счетах в Agencia Tributaria. С 1 июля 2027 года (VERI*FACTU) программы для выставления счетов autónomo обязаны отправлять такие записи или подписывать их электронной подписью. Это приложение так не умеет.</p>
+        <p style="margin:0"><b>Что делать:</b> до июля 2027 года пользуйтесь им как есть. Потом выставляйте счета в бесплатном приложении AEAT («Aplicación de facturación» на sede.agenciatributaria.gob.es) или в сертифицированной программе, а сюда вносите их для учёта.</p>
+      </div></div>
+    </div>
+  </section>
+  <p class="hint">Расчёты — ориентир для вас и гестора, а не готовая декларация. Доходы считаются по дате счёта, расходы — по дате счёта поставщика.</p>
+</main>
+
+<div id="viewer" hidden role="dialog" aria-label="Документ"><div class="vb"><span id="vTit"></span><span style="display:flex;gap:8px"><a class="btn sm" id="vOpen" target="_blank" rel="noopener" style="text-decoration:none;color:var(--ink)">Открыть отдельно</a><button class="btn sm" id="vClose">Закрыть</button></span></div><div class="vc" id="vBody"></div></div>
+<div class="bar">
+  <span class="msg" id="msg" role="status"></span>
+  <button class="btn" id="bNew">Новый</button>
+  <button class="btn" id="bSave">Черновик</button>
+  <button class="btn pri" id="bPdf">Скачать PDF</button>
+</div>
+<div id="cap" style="position:fixed;left:-12000px;top:0;width:794px" aria-hidden="true"></div>
+
+<script src="qrcode.js"></script>
+<script src="html2canvas.min.js"></script>
+<script src="jspdf.umd.min.js"></script>
+<script src="config.js"></script>
+<script src="supabase.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+const fd=s=>{if(!s)return'';const[y,m,d]=s.split('-');return d+'.'+m+'.'+y};
+const money=n=>(Math.round(n*100)/100).toFixed(2).replace('.',',')+' €';
+const num=v=>{const n=parseFloat(String(v).replace(/\s/g,'').replace(',','.'));return isFinite(n)?n:0};
+
+const LANGS=['es','nl','en','pl','de'];
+const COUNTRIES={NL:['Países Bajos','Nederland','Netherlands','Holandia','Niederlande'],BE:['Bélgica','België','Belgium','Belgia','Belgien'],PL:['Polonia','Polen','Poland','Polska','Polen'],DE:['Alemania','Duitsland','Germany','Niemcy','Deutschland'],FR:['Francia','Frankrijk','France','Francja','Frankreich'],IT:['Italia','Italië','Italy','Włochy','Italien'],PT:['Portugal','Portugal','Portugal','Portugalia','Portugal'],AT:['Austria','Oostenrijk','Austria','Austria','Österreich'],LT:['Lituania','Litouwen','Lithuania','Litwa','Litauen'],CZ:['Chequia','Tsjechië','Czechia','Czechy','Tschechien'],ES:['España','Spanje','Spain','Hiszpania','Spanien']};
+const CRU={NL:'Нидерланды',BE:'Бельгия',PL:'Польша',DE:'Германия',FR:'Франция',IT:'Италия',PT:'Португалия',AT:'Австрия',LT:'Литва',CZ:'Чехия',ES:'Испания'};
+const LANG_BY={NL:'nl',BE:'nl',PL:'pl',DE:'de',AT:'de'};
+const PRESETS=[
+ ['Банкноты',['Lote de billetes de colección','Partij verzamelbankbiljetten','Lot of collectible banknotes','Zestaw banknotów kolekcjonerskich','Posten Sammlerbanknoten']],
+ ['Монеты и банкноты',['Lote de monedas y billetes de colección','Partij verzamelmunten en -bankbiljetten','Lot of collectible coins and banknotes','Zestaw monet i banknotów kolekcjonerskich','Posten Sammlermünzen und -banknoten']],
+ ['Монеты',['Lote de monedas de colección','Partij verzamelmunten','Lot of collectible coins','Zestaw monet kolekcjonerskich','Posten Sammlermünzen']]];
+/* PERSONAL-DATA-START — your own details; the GitHub build replaces this block with empty values */
+const CLIENTS=[];
+const SELLER_ME={};
+const KNOWN=[];
+const SEED=[];
+/* PERSONAL-DATA-END */
+const SELLER0={name:'',nif:'',vat:'',addr:'',iban:'',bic:'',bank:'',tel:'',mail:'',...SELLER_ME};
+const NOBUYER={name:'',extra:'',vat:'',street:'',city:'',country:'NL',iban:''};
+const addSeed=()=>{SEED.forEach(s=>{if(!s.manual&&!hist.some(h=>h.num===s.num))hist.push(JSON.parse(JSON.stringify(s)))})};
+
+const T={
+es:{t:'FACTURA',n:'Número de factura',d:['FECHA DE EXPEDICIÓN','FECHA DE OPERACIÓN','MONEDA'],s:'EXPEDIDOR',b:'DESTINATARIO',sv:'NIF-IVA',bv:'NIF-UE',self:'Trabajador autónomo',c:['POS.','DESCRIPCIÓN','CANT.','PRECIO UNITARIO','IMPORTE'],base:'Base imponible',vat:'IVA',ex:'exento',tot:'TOTAL FACTURA',reg:'RÉGIMEN FISCAL Y PAGO',pay:'PAGO',bank:'DATOS BANCARIOS',bl:['Beneficiario','IBAN','BIC / SWIFT','Banco','Concepto'],qr:'Escanee el código QR con la app de su banco para pagar (código QR SEPA / EPC).',sig:['Firma y sello del vendedor','Firma del comprador'],ref:'Factura',
+ exT:v=>`<b>Operación exenta de IVA:</b> entrega intracomunitaria de bienes, exenta conforme al artículo 25 de la Ley 37/1992 del IVA y al artículo 6.1.j) del Real Decreto 1619/2012. Destinatario identificado a efectos del IVA en otro Estado miembro: NIF-UE ${v}.`,
+ m:{cash:'efectivo',transfer:'transferencia bancaria'},paid:(m,a,d)=>`<b>Forma de pago:</b> ${m}. Importe de ${a} pagado el ${d}.`,unpaid:a=>`<b>Estado del pago:</b> pendiente de pago. Importe a pagar: ${a}. Forma de pago: transferencia bancaria.`,due:d=>` Vencimiento: ${d}.`},
+nl:{ban:'KOPIE — VERTALING VAN FACTUUR NR. ',t:'FACTUUR',n:'Factuurnummer',d:['FACTUURDATUM','LEVERINGSDATUM','VALUTA'],s:'VERKOPER',b:'KOPER',sv:'Btw-id',bv:'Btw-id',self:'Zelfstandige (autónomo)',c:['NR.','OMSCHRIJVING','AANTAL','EENHEIDSPRIJS','BEDRAG'],base:'Maatstaf van heffing',vat:'Btw',ex:'vrijgesteld',tot:'TOTAAL FACTUUR',reg:'GROND VOOR VRIJSTELLING EN BETALING',pay:'BETALING',bank:'BANKGEGEVENS',bl:['Begunstigde','IBAN','BIC / SWIFT','Bank','Omschrijving'],qr:'Scan de QR-code met uw bankapp om te betalen (SEPA / EPC QR-code).',sig:['Handtekening en stempel verkoper','Handtekening koper'],
+ exT:v=>`<b>Vrijgesteld van Spaanse btw:</b> intracommunautaire levering van goederen, vrijgesteld op grond van art. 25 van de Spaanse btw-wet (Ley 37/1992) en art. 6.1.j) van het Spaanse facturatiebesluit (Real Decreto 1619/2012). Afnemer geïdentificeerd voor btw-doeleinden in een andere lidstaat: btw-id ${v}.`,
+ m:{cash:'contant',transfer:'bankoverschrijving'},paid:(m,a,d)=>`<b>Betaalwijze:</b> ${m}. Bedrag van ${a} betaald op ${d}.`,unpaid:a=>`<b>Betalingsstatus:</b> onbetaald. Te betalen bedrag: ${a}. Betaalwijze: bankoverschrijving.`,due:d=>` Vervaldatum: ${d}.`},
+en:{ban:'COPY — TRANSLATION OF INVOICE NO. ',t:'INVOICE',n:'Invoice number',d:['ISSUE DATE','DATE OF SUPPLY','CURRENCY'],s:'SELLER',b:'BUYER',sv:'VAT ID',bv:'VAT ID',self:'Self-employed (autónomo)',c:['NO.','DESCRIPTION','QTY','UNIT PRICE','AMOUNT'],base:'Taxable amount',vat:'VAT',ex:'exempt',tot:'INVOICE TOTAL',reg:'VAT EXEMPTION AND PAYMENT',pay:'PAYMENT',bank:'BANK DETAILS',bl:['Beneficiary','IBAN','BIC / SWIFT','Bank','Reference'],qr:'Scan the QR code with your banking app to pay (SEPA / EPC QR code).',sig:["Seller's signature and stamp","Buyer's signature"],
+ exT:v=>`<b>Exempt from Spanish VAT:</b> intra-Community supply of goods, exempt under Article 25 of the Spanish VAT Act (Ley 37/1992) and Article 6.1.j) of the Spanish Invoicing Regulation (Real Decreto 1619/2012). Customer identified for VAT purposes in another Member State: VAT ID ${v}.`,
+ m:{cash:'cash',transfer:'bank transfer'},paid:(m,a,d)=>`<b>Payment method:</b> ${m}. Amount of ${a} paid on ${d}.`,unpaid:a=>`<b>Payment status:</b> unpaid. Amount due: ${a}. Payment method: bank transfer.`,due:d=>` Due date: ${d}.`},
+pl:{ban:'KOPIA — TŁUMACZENIE FAKTURY NR ',t:'FAKTURA',n:'Numer faktury',d:['DATA WYSTAWIENIA','DATA WYKONANIA TRANSAKCJI','WALUTA'],s:'SPRZEDAWCA',b:'NABYWCA',sv:'VAT-UE',bv:'VAT-UE',self:'Działalność gospodarcza (autónomo)',c:['LP.','OPIS','ILOŚĆ','CENA JEDNOSTKOWA','WARTOŚĆ'],base:'Podstawa opodatkowania',vat:'VAT',ex:'zwolnione',tot:'RAZEM DO ZAPŁATY',reg:'PODSTAWA ZWOLNIENIA I PŁATNOŚĆ',pay:'PŁATNOŚĆ',bank:'DANE BANKOWE',bl:['Odbiorca','IBAN','BIC / SWIFT','Bank','Tytuł przelewu'],qr:'Zeskanuj kod QR w aplikacji bankowej, aby zapłacić (kod QR SEPA / EPC).',sig:['Podpis i pieczęć sprzedawcy','Podpis nabywcy'],
+ exT:v=>`<b>Transakcja zwolniona z hiszpańskiego VAT:</b> wewnątrzwspólnotowa dostawa towarów, zwolniona na podstawie art. 25 hiszpańskiej ustawy o VAT (Ley 37/1992) oraz art. 6.1.j) hiszpańskiego rozporządzenia o fakturach (Real Decreto 1619/2012). Nabywca zarejestrowany jako podatnik VAT w innym państwie członkowskim: VAT-UE ${v}.`,
+ m:{cash:'gotówka',transfer:'przelew bankowy'},paid:(m,a,d)=>`<b>Forma płatności:</b> ${m}. Kwota ${a} zapłacona dnia ${d}.`,unpaid:a=>`<b>Status płatności:</b> nieopłacona. Kwota do zapłaty: ${a}. Forma płatności: przelew bankowy.`,due:d=>` Termin płatności: ${d}.`},
+de:{ban:'KOPIE — ÜBERSETZUNG DER RECHNUNG NR. ',t:'RECHNUNG',n:'Rechnungsnummer',d:['RECHNUNGSDATUM','LEISTUNGSDATUM','WÄHRUNG'],s:'VERKÄUFER',b:'KÄUFER',sv:'USt-IdNr.',bv:'USt-IdNr.',self:'Selbstständig (autónomo)',c:['POS.','BESCHREIBUNG','MENGE','EINZELPREIS','BETRAG'],base:'Bemessungsgrundlage',vat:'MwSt.',ex:'steuerfrei',tot:'RECHNUNGSBETRAG',reg:'STEUERBEFREIUNG UND ZAHLUNG',pay:'ZAHLUNG',bank:'BANKVERBINDUNG',bl:['Empfänger','IBAN','BIC / SWIFT','Bank','Verwendungszweck'],qr:'Scannen Sie den QR-Code mit Ihrer Banking-App, um zu bezahlen (SEPA-/EPC-QR-Code).',sig:['Unterschrift und Stempel des Verkäufers','Unterschrift des Käufers'],
+ exT:v=>`<b>Von der spanischen Mehrwertsteuer befreit:</b> innergemeinschaftliche Lieferung von Gegenständen, steuerfrei gemäß Art. 25 des spanischen Umsatzsteuergesetzes (Ley 37/1992) und Art. 6.1.j) der spanischen Rechnungsverordnung (Real Decreto 1619/2012). Leistungsempfänger in einem anderen Mitgliedstaat für Umsatzsteuerzwecke registriert: USt-IdNr. ${v}.`,
+ m:{cash:'bar',transfer:'Banküberweisung'},paid:(m,a,d)=>`<b>Zahlungsart:</b> ${m}. Betrag von ${a} bezahlt am ${d}.`,unpaid:a=>`<b>Zahlungsstatus:</b> offen. Zu zahlender Betrag: ${a}. Zahlungsart: Banküberweisung.`,due:d=>` Fällig am: ${d}.`}};
+
+
+const TX={
+es:{rt:'FACTURA RECTIFICATIVA',rebu:"<b>Régimen especial de los objetos de colección.</b> Entrega sujeta al régimen especial de los bienes usados, objetos de arte, antigüedades y objetos de colección (artículos 135 a 139 de la Ley 37/1992). El IVA está incluido en el precio y no se repercute de forma separada.",rebuIn:'incluido (REBU)',exp:"<b>Operación exenta de IVA:</b> exportación de bienes, exenta conforme al artículo 21 de la Ley 37/1992 del IVA.",refund:"<b>Importe a reembolsar al cliente:</b> ",rref:"Rectifica la factura n.º {n} de fecha {d} (art. 15 del Real Decreto 1619/2012). Motivo: {r}.",rs:{anul:'anulación total de la operación',dev:'devolución de mercancía',err:'corrección de errores en la factura',desc:'descuento concedido con posterioridad'}},
+nl:{rt:'CORRECTIEFACTUUR',rebu:"<b>Bijzondere regeling — verzamelvoorwerpen</b> (Spaans: «Régimen especial de los objetos de colección»). Levering onder de bijzondere winstmargeregeling voor gebruikte goederen, kunstvoorwerpen, antiquiteiten en verzamelvoorwerpen (art. 135–139 Ley 37/1992). De btw is in de prijs inbegrepen en wordt niet afzonderlijk vermeld.",rebuIn:'inbegrepen (margeregeling)',exp:"<b>Vrijgesteld van Spaanse btw:</b> uitvoer van goederen, vrijgesteld op grond van art. 21 van de Spaanse btw-wet (Ley 37/1992).",refund:"<b>Aan de klant terug te betalen bedrag:</b> ",rref:"Corrigeert factuur nr. {n} van {d} (art. 15 Real Decreto 1619/2012). Reden: {r}.",rs:{anul:'volledige annulering van de transactie',dev:'retour van goederen',err:'correctie van fouten in de factuur',desc:'achteraf toegekende korting'}},
+en:{rt:'CORRECTIVE INVOICE',rebu:"<b>Margin scheme — collectors' items</b> (Spanish: «Régimen especial de los objetos de colección»). Supply under the special margin scheme for second-hand goods, works of art, antiques and collectors' items (Art. 135–139 Ley 37/1992). VAT is included in the price and is not shown separately.",rebuIn:'included (margin scheme)',exp:"<b>Exempt from Spanish VAT:</b> export of goods, exempt under Article 21 of the Spanish VAT Act (Ley 37/1992).",refund:"<b>Amount to be refunded to the customer:</b> ",rref:"Corrects invoice no. {n} dated {d} (Art. 15 Real Decreto 1619/2012). Reason: {r}.",rs:{anul:'full cancellation of the transaction',dev:'return of goods',err:'correction of errors in the invoice',desc:'discount granted after the sale'}},
+pl:{rt:'FAKTURA KORYGUJĄCA',rebu:"<b>Procedura marży — przedmioty kolekcjonerskie</b> (hiszp. «Régimen especial de los objetos de colección»). Dostawa w ramach szczególnej procedury marży dla towarów używanych, dzieł sztuki, antyków i przedmiotów kolekcjonerskich (art. 135–139 Ley 37/1992). VAT jest zawarty w cenie i nie jest wykazywany osobno.",rebuIn:'zawarty w cenie (marża)',exp:"<b>Transakcja zwolniona z hiszpańskiego VAT:</b> eksport towarów, zwolniony na podstawie art. 21 hiszpańskiej ustawy o VAT (Ley 37/1992).",refund:"<b>Kwota do zwrotu klientowi:</b> ",rref:"Koryguje fakturę nr {n} z dnia {d} (art. 15 Real Decreto 1619/2012). Przyczyna: {r}.",rs:{anul:'całkowite anulowanie transakcji',dev:'zwrot towaru',err:'korekta błędów w fakturze',desc:'rabat udzielony po sprzedaży'}},
+de:{rt:'RECHNUNGSKORREKTUR',rebu:"<b>Differenzbesteuerung — Sammlungsstücke</b> (span. «Régimen especial de los objetos de colección»). Lieferung unter der Sonderregelung für Gebrauchtgegenstände, Kunstgegenstände, Antiquitäten und Sammlungsstücke (Art. 135–139 Ley 37/1992). Die Mehrwertsteuer ist im Preis enthalten und wird nicht gesondert ausgewiesen.",rebuIn:'enthalten (Differenzbesteuerung)',exp:"<b>Von der spanischen Mehrwertsteuer befreit:</b> Ausfuhrlieferung, steuerfrei gemäß Art. 21 des spanischen Umsatzsteuergesetzes (Ley 37/1992).",refund:"<b>An den Kunden zu erstattender Betrag:</b> ",rref:"Korrigiert die Rechnung Nr. {n} vom {d} (Art. 15 Real Decreto 1619/2012). Grund: {r}.",rs:{anul:'vollständige Stornierung des Geschäfts',dev:'Warenrückgabe',err:'Berichtigung von Fehlern in der Rechnung',desc:'nachträglich gewährter Rabatt'}}};
+const regOf=h=>h&&h.reg?h.reg:(+(h&&h.vat)?'gen':'eu');
+const isIssued=h=>h&&h.issued!==false;
+const r2=v=>Math.round(v*100)/100;
+/* totals of a stored invoice; REBU: VAT is inside the margin */
+function recT(h){const reg=regOf(h),items=h.items||[];const gross=items.reduce((s,it)=>s+num(it.qty)*num(it.price),0);
+  if(reg==='rebu'){const m=items.reduce((s,it)=>s+num(it.qty)*(num(it.price)-num(it.cost)),0);const mg=gross<0?Math.min(0,m):Math.max(0,m);const rv=r2(mg-mg/1.21);return{base:r2(gross-rv),vat:rv,total:gross,reg,margin:mg}}
+  const vat=reg==='gen'?r2(gross*0.21):0;return{base:gross,vat,total:gross+vat,reg,margin:0}}
+
+
+/* ---------- standalone mode (outside claude.ai: GitHub Pages, a local file) ---------- */
+const IN_CLAUDE=!!(window.claude&&claude.use);
+const IDB={db:null,async open(){if(this.db)return this.db;return this.db=await new Promise((r,j)=>{const q=indexedDB.open('facturas-app',1);q.onupgradeneeded=()=>q.result.createObjectStore('files');q.onsuccess=()=>r(q.result);q.onerror=()=>j(q.error)})},
+  async put(k,v){const d=await this.open();return new Promise((r,j)=>{const t=d.transaction('files','readwrite');t.objectStore('files').put(v,k);t.oncomplete=r;t.onerror=()=>j(t.error)})},
+  async get(k){const d=await this.open();return new Promise((r,j)=>{const q=d.transaction('files').objectStore('files').get(k);q.onsuccess=()=>r(q.result);q.onerror=()=>j(q.error)})},
+  async del(k){const d=await this.open();return new Promise(r=>{const t=d.transaction('files','readwrite');t.objectStore('files').delete(k);t.oncomplete=r;t.onerror=r})}};
+/* file delivery outside claude.ai: share sheet on phones, normal download elsewhere */
+var giveFile=IN_CLAUDE?undefined:async function(blob,name,type){
+  const f=new File([blob],name,{type});
+  if(/iPhone|iPad|Android/i.test(navigator.userAgent)&&navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f]});return'saved'}catch(e){if(e&&e.name==='AbortError')return'cancel'}}
+  const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);return'saved'};
+/* recognition outside claude.ai: the user's own Anthropic API key, kept only in this browser */
+const API_MODEL='claude-sonnet-5-5';
+function apiSample(){const key=(lsGet().apiKey||'').trim();if(!key)return null;
+  const f=async()=>{throw{code:'capability_disabled'}};
+  f.limits=async()=>({maxPromptBytes:262144,images:{maxCount:5,maxInputBytes:2e7,mediaTypes:['image/jpeg','image/png','image/webp']}});
+  f.json=async(prompt,o={})=>{const content=[];for(const b of [].concat(o.images||[])){const d=await b2d(b);content.push({type:'image',source:{type:'base64',media_type:d.slice(5,d.indexOf(';')),data:d.slice(d.indexOf(',')+1)}})}
+    content.push({type:'text',text:prompt+'\n\nReply with the JSON object only.'});
+    let r;try{r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',signal:o.signal,headers:{'content-type':'application/json','x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model:API_MODEL,max_tokens:1500,messages:[{role:'user',content}]})})}
+    catch(e){throw e&&e.name==='AbortError'?{code:'cancelled'}:{code:'upstream_error',message:'нет связи с api.anthropic.com'}}
+    const j=await r.json().catch(()=>null);if(!r.ok)throw{code:r.status===429?'rate_limited':'upstream_error',message:(j&&j.error&&j.error.message)||('HTTP '+r.status)};
+    const t=(j.content||[]).filter(c=>c.type==='text').map(c=>c.text).join('');const m=t.slice(t.indexOf('{'),t.lastIndexOf('}')+1);try{return JSON.parse(m)}catch(e){throw{code:'invalid_json'}}};
+  return f}
+
+/* ---------- online mode with roles: admin / accountant / client (Supabase) ---------- */
+const CFG=window.FACTURAS_CONFIG||{};
+const SUPA_ON=!IN_CLAUDE&&!!(CFG.supabaseUrl&&CFG.supabaseAnonKey&&window.supabase);
+let SB=null,ME=null,ROLE='admin',CLAIMS=[];
+const RN={admin:'администратор',accountant:'бухгалтер',client:'клиент',none:'нет доступа'};
+const docId=n=>String(n).replace(/[^\w.~:@+-]/g,'_')||'x';
+const QKEY=()=>'facturas-queue:'+(ME&&ME.id||'');
+const PENDING=()=>{try{return JSON.parse(localStorage.getItem(QKEY())||'[]')}catch(e){return[]}};
+const savePending=q=>{try{localStorage.setItem(QKEY(),JSON.stringify(q))}catch(e){}};
+function setSync(){const n=PENDING().length;const el=document.getElementById('syncTxt');if(el)el.textContent=n?'не отправлено: '+n:''}
+const retryable=e=>!e||!e.code||/^PGRST3/.test(e.code)||!navigator.onLine;
+function sbStore(){
+  async function write(op,col,id,data){
+    if(op==='del'){const {error}=await SB.from('docs').delete().match({col,id});if(error)throw error;return}
+    if(ROLE==='admin'){const {error}=await SB.from('docs').upsert({col,id,data});if(error)throw error;return}
+    const {data:u,error}=await SB.from('docs').update({data}).match({col,id}).select('id');if(error)throw error;
+    if(!u||!u.length){const {error:e2}=await SB.from('docs').insert({col,id,data});if(e2)throw e2}}
+  let flushing=null;
+  async function flush(){if(flushing)return flushing;flushing=(async()=>{const q=PENDING();while(q.length&&navigator.onLine){const it=q[0];
+      try{await write(it.op,it.col,it.id,it.data)}catch(e){if(retryable(e))break;flash('Сервер не принял изменение ('+(e.message||e.code)+')',1)}
+      q.shift();savePending(q)}setSync()})().finally(()=>{flushing=null});return flushing}
+  async function run(op,col,id,data){
+    if(!navigator.onLine){const q=PENDING();q.push({op,col,id,data});savePending(q);setSync();return}
+    try{await flush();await write(op,col,id,data)}catch(e){if(retryable(e)){const q=PENDING();q.push({op,col,id,data});savePending(q);setSync();return}throw e}}
+  const docRef=(col,id)=>({id,async get(){const {data,error}=await SB.from('docs').select('data').match({col,id}).maybeSingle();if(error)throw error;return{exists:!!data,data:()=>data&&data.data}},set:d=>run('set',col,id,d),delete:()=>run('del',col,id)});
+  const colRef=col=>({doc:id=>docRef(col,id),async get(){const {data,error}=await SB.from('docs').select('id,data').eq('col',col).limit(5000);if(error)throw error;return{docs:(data||[]).map(r=>({id:r.id,data:()=>r.data}))}}});
+  return{flush,collection:colRef,
+    async get(){const {data,error}=await SB.from('docs').select('id,data').eq('col','app').in('id',['seller','cfg']);if(error)throw error;const o={};(data||[]).forEach(r=>Object.assign(o,r.data));return{exists:true,data:()=>o}},
+    async set(o){if(ROLE==='admin'&&o.seller)await run('set','app','seller',{seller:o.seller});if(o.cfg&&ROLE!=='client')await run('set','app','cfg',{cfg:o.cfg})}};
+}
+const sbAssets={async upload(blob,o){const type=o&&o.type||blob.type||'image/jpeg';const path='scans/'+Date.now().toString(36)+Math.random().toString(36).slice(2,8)+(type==='application/pdf'?'.pdf':'.jpg');
+    const {error}=await SB.storage.from('files').upload(path,blob,{contentType:type});if(error)throw{code:'upload',message:error.message};return{id:path,url:''}},
+  async delete(id){await SB.storage.from('files').remove([id]);return{deleted:true}}};
+async function sbUrl(path){const {data,error}=await SB.storage.from('files').createSignedUrl(path,3600);if(error)throw error;return data.signedUrl}
+async function initStoreSupa(){
+  store=sbStore();ASSETS=ROLE==='client'?null:sbAssets;setSync();
+  try{await store.flush();
+    const staff=ROLE!=='client',none={docs:[]};
+    const [s,q,qe,qf,qc]=await Promise.all([store.get(),store.collection('invoices').get(),staff?store.collection('expenses').get():none,staff?store.collection('fixed').get():none,store.collection('claims').get()]);
+    const pend=new Set(PENDING().map(x=>x.col+'/'+x.id));
+    const sd=s.data();if(sd.seller)seller={...SELLER0,...sd.seller};if(sd.cfg)cfg={...cfg,...sd.cfg};
+    const merge=(local,col,key,remote)=>{const m=new Map(local.filter(x=>pend.has(col+'/'+key(x))).map(x=>[key(x),x]));remote.forEach(r=>{const x=r.data();if(x&&!m.has(key(x)))m.set(key(x),x)});return[...m.values()]};
+    hist=merge(hist,'invoices',h=>docId(h.num),q.docs);exps=merge(exps,'expenses',x=>x.id,qe.docs);fixed=merge(fixed,'fixed',x=>x.id,qf.docs);
+    CLAIMS=merge(CLAIMS,'claims',x=>x.cid,qc.docs);
+    lsPut({seller,cfg,hist,exps,fixed,claims:CLAIMS});
+  }catch(e){flash(retryable(e)?'Нет связи с сервером — показана сохранённая копия':'Ошибка сервера: '+(e.message||e.code),1)}
+  fillSeller();renderHist();if(!numTouched)suggestNum();render();renderAcc();firstRun();if(ROLE==='client')renderClient();if(ROLE==='admin')renderUsers();
+}
+/* sign-in, sign-up with an invite code, password reset */
+let AMODE='login';
+function authMode(m){AMODE=m;$('aCodeL').hidden=m!=='signup';$('aPassL').hidden=m==='forgot';$('aGo').textContent={login:'Войти',signup:'Зарегистрироваться',forgot:'Прислать ссылку для сброса',newpass:'Сохранить новый пароль'}[m];
+  $('aMode').textContent=m==='login'?'Регистрация по приглашению':'У меня уже есть аккаунт';$('aEmail').closest('label').hidden=m==='newpass';$('aForgot').hidden=m!=='login';
+  $('aPass').autocomplete=m==='login'?'current-password':'new-password';
+  $('authSub').textContent={login:'Вход для администратора, бухгалтера и клиентов',signup:'Регистрация: e-mail и код из приглашения. Первый пользователь становится администратором — ему код не нужен.',forgot:'Укажите e-mail — придёт ссылка для нового пароля',newpass:'Придумайте новый пароль (не короче 8 символов)'}[m];$('aMsg').textContent=''}
+function showAuth(msg){$('auth').hidden=false;$('authFields').hidden=false;$('aOut').hidden=true;if(msg)$('aMsg').textContent=msg}
+$('aMode').addEventListener('click',()=>authMode(AMODE==='login'?'signup':'login'));
+$('aForgot').addEventListener('click',()=>authMode('forgot'));
+$('aOut').addEventListener('click',async()=>{try{await SB.auth.signOut()}catch(e){}try{localStorage.removeItem('facturas-last')}catch(e){}location.reload()});
+$('authForm').addEventListener('submit',async e=>{e.preventDefault();const email=$('aEmail').value.trim(),pass=$('aPass').value,code=$('aCode').value.trim().toUpperCase(),msg=$('aMsg');
+  const url=location.href.split('#')[0].split('?')[0];
+  if(AMODE!=='newpass'&&!/^\S+@\S+\.\S+$/.test(email)){msg.textContent='Проверьте e-mail';return}
+  if(AMODE!=='forgot'&&pass.length<8){msg.textContent='Пароль — не короче 8 символов';return}
+  if(!navigator.onLine){msg.textContent='Нет интернета. Вход нужен один раз онлайн, потом приложение работает и без связи.';return}
+  $('aGo').disabled=true;msg.textContent='Подождите…';
+  try{
+    if(AMODE==='login'){const {data,error}=await SB.auth.signInWithPassword({email,password:pass});if(error)throw error;await onSession(data.session)}
+    else if(AMODE==='signup'){const {data,error}=await SB.auth.signUp({email,password:pass,options:{data:{invite:code},emailRedirectTo:url}});if(error)throw error;
+      if(data.session)await onSession(data.session);else{msg.textContent='Почти готово: откройте письмо и подтвердите e-mail, затем войдите.';authMode('login')}}
+    else if(AMODE==='forgot'){const {error}=await SB.auth.resetPasswordForEmail(email,{redirectTo:url});if(error)throw error;msg.textContent='Если такой e-mail есть, письмо со ссылкой уже отправлено.'}
+    else if(AMODE==='newpass'){const {error}=await SB.auth.updateUser({password:pass});if(error)throw error;const {data}=await SB.auth.getSession();await onSession(data.session)}
+  }catch(err){msg.textContent=/Invalid login/i.test(err.message||'')?'Неверный e-mail или пароль':/already registered/i.test(err.message||'')?'Этот e-mail уже зарегистрирован — войдите':'Не получилось: '+(err.message||err)}
+  finally{$('aGo').disabled=false}});
+async function onSession(session){
+  ME=session.user;let prof=null;
+  try{const {data,error}=await SB.from('profiles').select('role,client_vat,name,email').eq('id',ME.id).maybeSingle();if(error)throw error;prof=data}catch(e){prof=null}
+  if(!prof){try{const last=JSON.parse(localStorage.getItem('facturas-last')||'null');if(last&&last.id===ME.id)prof=last.prof}catch(e){}}
+  ROLE=prof&&prof.role||'none';
+  try{localStorage.setItem('facturas-last',JSON.stringify({id:ME.id,email:ME.email,prof}))}catch(e){}
+  if(ROLE==='none'){showAuth();$('authFields').hidden=true;$('aOut').hidden=false;$('authSub').textContent='Вы вошли как '+(ME.email||'');$('aMsg').textContent='У этого аккаунта пока нет доступа. Попросите администратора выдать роль.';return}
+  $('auth').hidden=true;
+  LS='invoice-app-v1:'+ME.id;hist=[];exps=[];fixed=[];CLAIMS=[];seller={...SELLER0};cfg={mode:'eds'};loadLocal();bootUI();applyRole();initStoreSupa();
+}
+async function authStart(){
+  $('auth').hidden=false;$('authFields').hidden=true;$('aMsg').textContent='Загрузка…';
+  SB=window.supabase.createClient(CFG.supabaseUrl,CFG.supabaseAnonKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+  SB.auth.onAuthStateChange((ev)=>{if(ev==='PASSWORD_RECOVERY'){showAuth();authMode('newpass')}});
+  let session=null;try{const {data}=await SB.auth.getSession();session=data.session}catch(e){}
+  if(session)return onSession(session);
+  /* offline with no fresh token: open the cached copy of the last user */
+  try{const last=JSON.parse(localStorage.getItem('facturas-last')||'null');if(last&&!navigator.onLine&&last.prof&&last.prof.role!=='none'){ME={id:last.id,email:last.email};ROLE=last.prof.role;LS='invoice-app-v1:'+ME.id;loadLocal();bootUI();applyRole();renderAcc();if(ROLE==='client')renderClient();flash('Нет интернета — показана сохранённая копия');return}}catch(e){}
+  authMode('login');showAuth();
+}
+if(window.__FACTURAS_TEST)window.__fx={get hist(){return hist},get store(){return store},get role(){return ROLE}};
+addEventListener('online',()=>{if(SUPA_ON&&store&&store.flush)store.flush().then(()=>initStoreSupa())});
+/* what each role sees */
+function applyRole(){
+  document.body.dataset.role=ROLE;
+  if(SUPA_ON){$('who').hidden=false;$('whoTxt').innerHTML='<b>'+esc(ME.email||'')+'</b> · '+RN[ROLE];setSync()}
+  const admin=ROLE==='admin',client=ROLE==='client';
+  $('tNew').hidden=!admin;$('tAcc').hidden=client;$('tHist').hidden=client;
+  const tb=document.querySelector('.tabs');if(tb)tb.style.display=client?'none':'';
+  document.querySelectorAll('#sellerBox input').forEach(i=>i.disabled=!admin);
+  $('usersBox').hidden=!(admin&&SUPA_ON);
+  const bk=$('bkIn')&&$('bkIn').closest('label');if(bk)bk.hidden=!admin;
+  if(client){$('instBtn').hidden=true;view('client');renderClient()}else if(!admin)view('hist');
+}
+/* client portal */
+function claimsFor(num){return CLAIMS.filter(c=>c&&c.num===num).sort((a,b)=>(a.ts||0)-(b.ts||0))}
+function renderClient(){
+  $('cTitle').textContent=seller.name?'Счета от '+seller.name:'Ваши счета';
+  const list=hist.filter(isIssued).sort((a,b)=>(b.date||'').localeCompare(a.date||'')||String(b.num).localeCompare(String(a.num))),ty=today();
+  $('cList').innerHTML=list.length?list.map(h=>{const t=recT(h),cl=claimsFor(h.num).pop(),over=!h.paid&&h.due&&h.due<ty;
+    const st=h.paid?'Оплачен '+fd(h.pdate):t.total<=0?'Исправительный счёт':cl?'Вы сообщили об оплате '+fd(cl.at)+' — ждёт подтверждения':h.due?(over?'Просрочен: срок был ':'Оплатить до ')+fd(h.due):'Ожидает оплаты';
+    return`<div class="ccard"><div class="cl"><b>${esc(h.num)}</b><span>${fd(h.date)}</span></div><div class="ca">${money(t.total)}</div><div class="cs ${h.paid?'ok':over?'over':''}">${st}</div>
+    <div class="cb"><button class="btn sm" data-cpdf="${esc(h.num)}">PDF</button>${!h.paid&&t.total>0?`<button class="btn sm pri" data-cpay="${esc(h.num)}">Оплатить</button>${cl?'':`<button class="btn sm" data-cclaim="${esc(h.num)}">Я оплатил</button>`}`:''}</div></div>`}).join(''):'<p class="hint">Счетов пока нет.</p>';
+}
+function qrFor(rec){const keep=S;try{const b0=blank(),c=JSON.parse(JSON.stringify(rec));S={...b0,...c,buyer:{...b0.buyer,...(c.buyer||{})}};return{img:qrImg(),t:recT(rec)}}finally{S=keep}}
+function modal(title,html){$('vTit').textContent=title;$('vOpen').hidden=true;$('vBody').innerHTML=html;$('viewer').hidden=false}
+$('cList').addEventListener('click',async e=>{
+  const p=e.target.closest('[data-cpdf]'),y=e.target.closest('[data-cpay]'),c=e.target.closest('[data-cclaim]');
+  const h=hist.find(x=>x.num===(p||y||c||{}).dataset?.[p?'cpdf':y?'cpay':'cclaim']);if(!h)return;
+  if(p){p.disabled=true;flash('Готовлю PDF…');try{const b=await invoicePdf(h);await outFile(b,'Factura_'+docId(h.num)+'.pdf','application/pdf');flash('PDF готов')}catch(err){flash('Не получилось: '+(err&&(err.message||err.code)||err),1)}finally{p.disabled=false}return}
+  if(y){const q=qrFor(h);modal('Оплата счёта '+h.num,`<div class="pay" style="display:grid;gap:14px;justify-items:center;text-align:left">${q.img?`<img alt="QR-код для оплаты" src="${q.img}">`:''}<p style="color:#fff;margin:0;text-align:center">Отсканируйте QR-код в приложении банка или переведите вручную:</p><dl><dt>Получатель</dt><dd>${esc(seller.name)}</dd><dt>IBAN</dt><dd>${esc(seller.iban)}</dd><dt>BIC</dt><dd>${esc(seller.bic)}</dd><dt>Сумма</dt><dd>${money(q.t.total)}</dd><dt>Назначение</dt><dd>Factura ${esc(h.num)}</dd></dl></div>`);return}
+  if(c){modal('Я оплатил счёт '+h.num,`<form id="clForm" class="pay" style="width:min(420px,100%);margin:auto"><label>Дата оплаты<input id="clDate" type="date" value="${today()}"></label><label>Комментарий (необязательно)<input id="clNote" placeholder="напр. перевод из ING"></label><label>Подтверждение оплаты — фото или PDF (необязательно)<input id="clFile" type="file" accept="image/*,application/pdf"></label><button class="btn pri" type="submit" style="width:100%">Сообщить об оплате</button><p class="hint" id="clMsg" style="color:#fff"></p></form>`);
+    $('clForm').addEventListener('submit',async ev=>{ev.preventDefault();const f=$('clFile').files[0],btn=ev.target.querySelector('button');btn.disabled=true;$('clMsg').textContent='Отправляю…';
+      try{let file='';if(f){if(!navigator.onLine)throw new Error('файл можно отправить только при наличии интернета');const ext=f.type==='application/pdf'?'pdf':'jpg';let blob=f;if(f.type!=='application/pdf'){try{blob=await prepImg(f,false,2000,.85)}catch(x){}}
+          file='proofs/'+ME.id+'/'+docId(h.num)+'-'+Date.now()+'.'+ext;const {error}=await SB.storage.from('files').upload(file,blob,{contentType:f.type==='application/pdf'?'application/pdf':'image/jpeg'});if(error)throw error}
+        const cl={cid:docId(h.num)+'_'+ME.id+'_'+Date.now(),num:h.num,by:ME.id,email:ME.email,at:$('clDate').value||today(),note:$('clNote').value.trim().slice(0,300),file,ts:Date.now()};
+        await store.collection('claims').doc(cl.cid).set(cl);CLAIMS.push(cl);lsPut({claims:CLAIMS});$('vClose').click();renderClient();flash('Спасибо! Продавец увидит, что вы оплатили.')}
+      catch(err){$('clMsg').textContent='Не получилось: '+(err.message||err);btn.disabled=false}})}
+});
+/* staff: client payment claims next to invoices */
+function claimTxt(h){if(h.paid)return'';const c=claimsFor(h.num).pop();if(!c)return'';return` · <span class="ok">клиент сообщил об оплате ${fd(c.at)}${c.note?' ('+esc(c.note)+')':''}</span>${c.file?` <a href="#" data-proof="${esc(c.file)}">подтверждение</a>`:''}`}
+document.addEventListener('click',async e=>{const a=e.target.closest('[data-proof]');if(!a)return;e.preventDefault();try{const u=await sbUrl(a.dataset.proof);modal('Подтверждение оплаты',/\.pdf$/i.test(a.dataset.proof)?`<p style="text-align:center"><a class="btn pri" href="${esc(u)}" target="_blank" rel="noopener" style="text-decoration:none">Открыть PDF</a></p>`:`<img alt="" src="${esc(u)}">`)}catch(err){flash('Файл недоступен: '+(err.message||err),1)}});
+/* admin: users and invitations */
+const CODEA='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+function invCode(){const a=new Uint32Array(8);crypto.getRandomValues(a);return[...a].map(x=>CODEA[x%CODEA.length]).join('')}
+function buyersList(){const m=new Map();[...CLIENTS,...hist.map(h=>h.buyer)].forEach(b=>{if(b&&b.vat){const k=b.vat.replace(/[^A-Za-z0-9]/g,'').toUpperCase();if(!m.has(k))m.set(k,b.name||k)}});return[...m.entries()]}
+async function renderUsers(){
+  if(!SUPA_ON||ROLE!=='admin')return;const box=$('uList');
+  $('iCli').innerHTML=buyersList().map(([v,n])=>`<option value="${esc(v)}">${esc(n)} · ${esc(v)}</option>`).join('');
+  try{const [{data:ps,error:e1},{data:iv,error:e2}]=await Promise.all([SB.from('profiles').select('id,email,role,client_vat,name').order('email'),SB.from('invites').select('*').order('created_at',{ascending:false})]);if(e1||e2)throw e1||e2;
+    const opt=(r,cur)=>['admin','accountant','client','none'].map(x=>`<option value="${x}" ${x===cur?'selected':''}>${RN[x]}</option>`).join('');
+    box.innerHTML=(ps||[]).map(p=>`<div class="urow"><span><b>${esc(p.email||'')}</b>${p.id===ME.id?' (вы)':''}<br><span class="m">${p.role==='client'?'клиент: '+esc(p.name||'')+' '+esc(p.client_vat||''):RN[p.role]}</span></span><select data-uid="${esc(p.id)}" ${p.id===ME.id?'disabled':''} aria-label="Роль">${opt(0,p.role)}</select></div>`).join('')+
+      ((iv||[]).filter(i=>!i.used_by).map(i=>`<div class="urow"><span>${esc(i.email)} · ${RN[i.role]}${i.client_vat?' · '+esc(i.client_vat):''}<br><span class="m">приглашение не использовано · код <b>${esc(i.code)}</b></span></span><button class="btn sm" data-delinv="${esc(i.code)}">Удалить</button></div>`).join(''))||'<p class="hint">Пока только вы.</p>'}
+  catch(err){box.innerHTML='<p class="hint">Список пользователей доступен при подключении к интернету.</p>'}
+}
+$('iRole').addEventListener('change',()=>{$('iCliL').hidden=$('iRole').value!=='client'});
+$('uList').addEventListener('change',async e=>{const s=e.target.closest('[data-uid]');if(!s)return;const role=s.value;let upd={role};
+  if(role==='client')upd.client_vat=($('iCli').value||null);
+  const {error}=await SB.from('profiles').update(upd).eq('id',s.dataset.uid);flash(error?'Не получилось: '+error.message:'Роль изменена',!!error);renderUsers()});
+$('uList').addEventListener('click',async e=>{const b=e.target.closest('[data-delinv]');if(!b)return;const {error}=await SB.from('invites').delete().eq('code',b.dataset.delinv);flash(error?'Не получилось: '+error.message:'Приглашение удалено',!!error);renderUsers()});
+$('invForm').addEventListener('submit',async e=>{e.preventDefault();const email=$('iEmail').value.trim(),role=$('iRole').value;if(!/^\S+@\S+\.\S+$/.test(email)){flash('Проверьте e-mail',1);return}
+  const cv=role==='client'?$('iCli').value:null,nm=role==='client'?(buyersList().find(x=>x[0]===cv)||[])[1]:null;if(role==='client'&&!cv){flash('Выберите клиента',1);return}
+  const code=invCode();const {error}=await SB.from('invites').insert({code,email,role,client_vat:cv,name:nm});if(error){flash('Не получилось: '+error.message,1);return}
+  const url=location.href.split('#')[0].split('?')[0];
+  const txt=`Приглашение в Facturas (${RN[role]}).\n1. Откройте ${url}\n2. Нажмите «Регистрация по приглашению».\n3. E-mail: ${email}\n4. Код приглашения: ${code}\n5. Придумайте пароль.`;
+  $('iOut').innerHTML=`<pre style="white-space:pre-wrap;background:var(--bg);padding:10px;border-radius:8px">${esc(txt)}</pre><button class="btn sm" type="button" id="iCopy">Скопировать текст</button>`;
+  $('iCopy').onclick=async()=>{try{await navigator.clipboard.writeText(txt);flash('Скопировано')}catch(err){flash('Скопируйте текст вручную',1)}};$('iEmail').value='';renderUsers()});
+
+/* ---------- state ---------- */
+let seller={...SELLER0}, hist=[], exps=[], fixed=[], cfg={mode:'eds'}, store=null, numTouched=false, S;
+function blank(){return{num:'',date:today(),lang:'nl',buyer:{...NOBUYER,...(CLIENTS[0]||{})},items:[{p:0,es:'',tr:'',qty:1,price:0}],vat:0,reg:'eu',paid:false,method:'transfer',pdate:today(),due:'',qr:true,stamp:true,issued:false,rect:null}}
+
+/* ---------- storage: private per-user db, else this browser ---------- */
+let LS='invoice-app-v1';
+function lsGet(){try{return JSON.parse(localStorage.getItem(LS)||'{}')}catch(e){return{}}}
+function lsPut(o){try{localStorage.setItem(LS,JSON.stringify({...lsGet(),...o}))}catch(e){}}
+async function initStore(){
+  if(SUPA_ON)return initStoreSupa();
+  try{
+    if(!window.claude||!claude.use)return;
+    const [db,user]=await Promise.all([claude.use('db'),claude.use('user')]);
+    if(!db||!user)return;
+    const id=await user.id(); if(!id)return;
+    const base=db.doc('data/users/'+id+'/app');
+    const t=new Promise((_,rej)=>setTimeout(()=>rej('timeout'),10000));
+    const [s,q,qe,qf]=await Promise.race([Promise.all([base.get(),base.collection('invoices').get(),base.collection('expenses').get(),base.collection('fixed').get()]),t]);
+    store=base;
+    if(s.exists&&s.data().seller)seller={...SELLER0,...s.data().seller};if(s.exists&&s.data().cfg)cfg={...cfg,...s.data().cfg};
+    const remote=q.docs.map(d=>d.data());const m=new Map(hist.map(h=>[h.num,h]));remote.forEach(h=>m.set(h.num,h));hist=[...m.values()];addSeed();
+    const me=new Map(exps.map(x=>[x.id,x]));qe.docs.forEach(d=>{const x=d.data();if(x&&x.id)me.set(x.id,x)});exps=[...me.values()];const mf=new Map(fixed.map(x=>[x.id,x]));qf.docs.forEach(d=>{const x=d.data();if(x&&x.id)mf.set(x.id,x)});fixed=[...mf.values()];lsPut({exps,fixed,cfg});
+    fillSeller();renderHist();if(!numTouched)suggestNum();render();renderAcc();firstRun();
+  }catch(e){store=null}
+}
+async function saveSeller(){lsPut({seller,cfg});if(store){try{await store.set({seller,cfg})}catch(e){}}}
+async function saveInvoice(){
+  let rec=JSON.parse(JSON.stringify(S)); rec.total=totals().total; rec.saved=Date.now();
+  if(ROLE==='accountant'){const o=hist.find(h=>h.num===rec.num);if(!o||!isIssued(o)){flash('Бухгалтер не выставляет счета',1);return}rec={...JSON.parse(JSON.stringify(o)),paid:S.paid,pdate:S.pdate,method:S.method,stamp:S.stamp,saved:rec.saved}}
+  hist=hist.filter(h=>h.num!==rec.num).concat(rec);
+  lsPut({hist});
+  if(store){try{await store.collection('invoices').doc(rec.num.replace(/[^\w.~:@+-]/g,'_')||'x').set(rec)}catch(e){flash('Сохранено только в этом браузере',1)}}
+  renderHist();
+}
+
+/* ---------- numbering ---------- */
+function suggestNum(){
+  const [y,m]=S.date.split('-'); const suf='-'+m+'-'+y;
+  const R=!!S.rect,used=KNOWN.concat(hist.map(h=>h.num)).filter(n=>n&&n.endsWith(suf)&&(R?/^R/.test(n):!/^R/.test(n))).map(n=>parseInt(n.replace(/^R/,''),10)||0);
+  S.num=(R?'R':'')+String((used.length?Math.max(...used):0)+1).padStart(3,'0')+suf; $('fNum').value=S.num;
+}
+
+/* ---------- form ---------- */
+const bind=(id,fn,ev='input')=>$(id).addEventListener(ev,e=>{fn(e.target);render()});
+function fillSeller(){$('sName').value=seller.name;$('sNif').value=seller.nif;$('sVat').value=seller.vat;$('sAddr').value=seller.addr;$('sIban').value=seller.iban;$('sBic').value=seller.bic;$('sBank').value=seller.bank;$('sTel').value=seller.tel||'';$('sMail').value=seller.mail||''}
+let sellerT;
+[['sName','name'],['sNif','nif'],['sVat','vat'],['sAddr','addr'],['sIban','iban'],['sBic','bic'],['sBank','bank'],['sTel','tel'],['sMail','mail']].forEach(([id,k])=>bind(id,el=>{seller[k]=el.value;clearTimeout(sellerT);sellerT=setTimeout(saveSeller,800)}));
+$('bCountry').innerHTML=Object.keys(COUNTRIES).map(k=>`<option value="${k}">${CRU[k]}</option>`).join('');
+let CLIST=[...CLIENTS];
+function clientOpts(){
+  const all=[...CLIENTS];hist.forEach(h=>{if(h.buyer&&h.buyer.name&&!all.some(c=>c.name===h.buyer.name))all.push(h.buyer)});
+  CLIST=all;
+  $('fClient').innerHTML='<option value="">Клиенты…</option>'+all.map((c,i)=>`<option value="${i}">${esc(c.name.slice(0,40))}</option>`).join('')+'<option value="new">+ Новый клиент</option>';
+  return all;
+}
+$('fClient').addEventListener('change',e=>{const v=e.target.value;if(v==='')return;
+  if(v==='new')S.buyer={name:'',extra:'',vat:'',street:'',city:'',country:'NL',iban:''};
+  else{const c=CLIST[+v];if(!c)return;S.buyer={name:'',extra:'',vat:'',street:'',city:'',country:'NL',iban:'',...JSON.parse(JSON.stringify(c))};}
+  S.lang=LANG_BY[S.buyer.country]||'en';fillForm();render();$('fClient').value='';
+  flash(v==='new'?'Новый клиент — заполните данные':'Выбран: '+S.buyer.name)});
+[['bName','name'],['bExtra','extra'],['bVat','vat'],['bStreet','street'],['bCity','city'],['bIban','iban'],['bTel','tel'],['bMail','mail']].forEach(([id,k])=>bind(id,el=>S.buyer[k]=el.value));
+bind('bCountry',el=>{S.buyer.country=el.value;S.lang=LANG_BY[el.value]||'en';$('fLang').value=S.lang},'change');
+bind('fNum',el=>{S.num=el.value.trim();numTouched=true});
+bind('fDate',el=>{S.date=el.value||today();if(!numTouched)suggestNum()},'change');
+bind('fOdate',el=>{S.odate=el.value&&el.value!==S.date?el.value:''},'change');
+bind('fLang',el=>S.lang=el.value,'change');
+bind('fReg',el=>{S.reg=el.value;S.vat=S.reg==='gen'?21:0;drawItems()},'change');
+bind('rReason',el=>{if(S.rect)S.rect.reason=el.value},'change');
+bind('pMethod',el=>S.method=el.value,'change');
+bind('pDate',el=>S.pdate=el.value,'change');
+bind('pDue',el=>S.due=el.value,'change');
+bind('pQr',el=>S.qr=el.checked,'change');
+bind('pStamp',el=>S.stamp=el.checked,'change');
+$('segPaid').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.paid=b.dataset.v==='yes';fillForm();render()});
+
+function drawItems(){
+  $('items').innerHTML=S.items.map((it,i)=>`<div class="item" data-i="${i}">
+   <label>Описание<select data-k="p">${PRESETS.map((p,j)=>`<option value="${j}" ${it.p===j?'selected':''}>${p[0]}</option>`).join('')}<option value="-1" ${it.p===-1?'selected':''}>Своё описание…</option></select></label>
+   ${it.p===-1?`<label>По-испански<input data-k="es" value="${esc(it.es)}"></label><label>Перевод<input data-k="tr" value="${esc(it.tr)}" placeholder="на язык перевода"></label>`:''}
+   <div class="row3"><label>Цена, €<input data-k="price" inputmode="decimal" value="${it.price||''}" placeholder="0,00"></label><label>Кол-во<input data-k="qty" inputmode="numeric" value="${it.qty}"></label>${S.reg==='rebu'?`<label style="grid-column:1/-1">Цена покупки этой позиции, € (для расчёта маржи, на счёте не печатается)<input data-k="cost" inputmode="decimal" value="${it.cost||''}" placeholder="0,00"></label>`:''}
+   <label>&nbsp;${S.items.length>1?`<button class="btn sm" data-del style="display:block;width:100%;margin-top:4px;min-height:44px">Удалить</button>`:''}</label></div></div>`).join('');
+}
+$('items').addEventListener('input',e=>{const k=e.target.dataset.k;if(!k||k==='p')return;const it=S.items[+e.target.closest('.item').dataset.i];
+  it[k]=(k==='price'||k==='qty')?e.target.value:e.target.value;render()});
+$('items').addEventListener('change',e=>{if(e.target.dataset.k!=='p')return;S.items[+e.target.closest('.item').dataset.i].p=+e.target.value;drawItems();render()});
+$('items').addEventListener('click',e=>{if(!e.target.closest('[data-del]'))return;S.items.splice(+e.target.closest('.item').dataset.i,1);drawItems();render()});
+$('addItem').addEventListener('click',()=>{S.items.push({p:0,es:'',tr:'',qty:1,price:0});drawItems();render()});
+
+function fillForm(){
+  $('fNum').value=S.num;$('fDate').value=S.date;$('fOdate').value=S.odate||'';$('fLang').value=S.lang;S.reg=regOf(S);S.vat=S.reg==='gen'?21:0;$('fReg').value=S.reg;
+  const b=S.buyer;$('bName').value=b.name;$('bExtra').value=b.extra||'';$('bVat').value=b.vat;$('bStreet').value=b.street;$('bCity').value=b.city;$('bCountry').value=b.country;$('bIban').value=b.iban||'';$('bTel').value=b.tel||'';$('bMail').value=b.mail||'';
+  document.querySelectorAll('#segPaid button').forEach(x=>x.setAttribute('aria-pressed',String((x.dataset.v==='yes')===S.paid)));
+  $('paidBox').hidden=!S.paid;$('dueBox').hidden=S.paid;$('pMethod').value=S.method;$('pDate').value=S.pdate;$('pDue').value=S.due;$('pQr').checked=S.qr;$('pStamp').checked=S.stamp!==false;
+  drawItems();clientOpts();
+  const lk=!!S.issued;$('lockBox').hidden=!lk;
+  document.querySelectorAll('.lockable input,.lockable select,.lockable button,.lockable textarea').forEach(e=>e.disabled=lk);
+  $('rectBox').hidden=!S.rect;if(S.rect){$('rReason').value=S.rect.reason||'anul';$('rectInfo').textContent='Исправляет счёт № '+S.rect.num+' от '+fd(S.rect.date)+'. Нумерация — отдельная серия R.'}
+  $('bSave').textContent=lk?'Сохранить оплату':'Черновик';
+  if(ROLE!=='admin'){document.querySelectorAll('#vForm section input,#vForm section select,#vForm section button,#vForm section textarea').forEach(e=>e.disabled=true);$('lockBox').hidden=true;
+    if(S.issued)document.querySelectorAll('#segPaid button,#pMethod,#pDate,#pStamp').forEach(e=>e.disabled=false)}
+  roleButtons();
+}
+function roleButtons(){if(ROLE==='admin')return;const acc=!$('vAcc').hidden;$('bNew').hidden=true;$('bSave').hidden=acc||!S.issued;$('bPdf').hidden=acc||!S.issued;if(S.issued)$('bSave').textContent='Сохранить оплату'}
+
+/* ---------- invoice ---------- */
+function totals(){return recT(S)}
+function vatOk(v){v=v.replace(/[\s.-]/g,'').toUpperCase();
+  if(/^BE0?\d{9}$/.test(v)){const d=v.replace(/^BE0?/,'').padStart(10,'0');return 97-(+d.slice(0,8))%97===+d.slice(8)}
+  return /^[A-Z]{2}[0-9A-Z]{8,12}$/.test(v)}
+function ibanOk(i){i=i.replace(/\s/g,'').toUpperCase();if(!/^[A-Z]{2}\d{2}[A-Z0-9]{8,30}$/.test(i))return false;
+  const s=i.slice(4)+i.slice(0,4);let r=0;for(const ch of s){const v=isNaN(ch)?ch.charCodeAt(0)-55:+ch;r=+(String(r)+v)%97}return r===1}
+function epc(){const t=totals();const ib=seller.iban.replace(/\s/g,'').toUpperCase();
+  return['BCD','002','1','SCT',seller.bic.trim(),seller.name.slice(0,70),ib,'EUR'+t.total.toFixed(2),'','','Pago de la factura número '+S.num].join('\n')}
+function qrImg(){try{qrcode.stringToBytes=qrcode.stringToBytesFuncs['UTF-8'];const q=qrcode(0,'M');q.addData(epc(),'Byte');q.make();return q.createDataURL(6,0)}catch(e){return''}}
+const showQr=()=>!S.paid&&S.qr&&totals().total>0;
+const bankShown=()=>totals().total>0&&(!S.paid||S.method==='transfer');
+
+function page(L,copy,pn,pc){
+  const t=T[L],li=LANGS.indexOf(L),b=S.buyer,tt=totals(),cn=(COUNTRIES[b.country]||[b.country])[li]||'',sc=COUNTRIES.ES[li];
+  const desc=it=>it.p===-1?(copy?(it.tr||it.es):it.es):PRESETS[it.p][1][li];
+  const x=TX[L],rg=regOf(S);
+  const vatTxt=rg==='gen'?money(tt.vat):rg==='rebu'?x.rebuIn:money(0)+' ('+t.ex+')';
+  const vatLbl=rg==='gen'?t.vat+' 21 %':t.vat;
+  const baseShown=rg==='rebu'?tt.total:tt.base;
+  const pay=tt.total<0?x.refund+money(-tt.total)+'.':S.paid?t.paid(t.m[S.method],money(tt.total),fd(S.pdate)):t.unpaid(money(tt.total))+(S.due?t.due(fd(S.due)):'');
+  const legend=rg==='eu'?t.exT(esc(b.vat||'—')):rg==='exp'?x.exp:rg==='rebu'?x.rebu:'';
+  const rref=S.rect?`<p style="font-size:11px;color:#1b2420;margin-top:12px"><b>${x.rref.replace('{n}',esc(S.rect.num)).replace('{d}',fd(S.rect.date)).replace('{r}',x.rs[S.rect.reason]||'')}</b></p>`:'';
+  const bk=bankShown()?`<div class="lb sec">${t.bank}</div><div class="bank"><div><dl>${[seller.name,`<b>${esc(seller.iban)}</b>`,esc(seller.bic),esc(seller.bank),esc((t.ref||'Factura')+' '+S.num)].map((v,i)=>`<dt>${t.bl[i]}</dt><dd>${i?v:esc(v)}</dd>`).join('')}</dl>${showQr()&&QR?`<div class="qn">${t.qr}</div>`:''}</div>${showQr()&&QR?`<img alt="QR" src="${QR}">`:''}</div>`:'';
+  return `<div class="pg">${copy?`<div class="ban">${t.ban}${esc(S.num)}</div>`:''}
+  <div class="hd"><div><div class="ttl">${S.rect?x.rt:t.t}</div><div class="sn">${esc(seller.name)} · ${t.self}</div></div><div class="n">${barcode(S.num).u?`<img class="bc" alt="" src="${BC.u}" style="width:${BC.w}px">`:''}<div class="nl">${t.n}</div><b>${esc(S.num)}</b></div></div>
+  <div class="dt">${[fd(S.date),fd(S.odate||S.date),'EUR'].map((v,i)=>`<div><div class="lb">${t.d[i]}</div>${v}</div>`).join('')}</div>
+  <div class="pt"><div><div class="lb">${t.s}</div><b>${esc(seller.name)}</b>NIF: ${esc(seller.nif)}<br>${t.sv}: ${esc(seller.vat)}<br>${esc(seller.addr)}, ${sc}${contact(seller,L)}</div>
+  <div><div class="lb">${t.b}</div><b>${esc(b.name)}</b>${b.extra?esc(b.extra)+'<br>':''}${b.vat?`${t.bv}: ${esc(b.vat)}<br>`:''}${esc(b.street)}<br>${esc(b.city)}${cn?', '+cn:''}${b.iban?'<br>IBAN: '+esc(b.iban):''}${contact(b,L)}</div></div>
+  ${rref}<table class="it"><tr>${t.c.map((c,i)=>`<th class="${i>1?'r':''}" style="${i===0?'width:44px':''}">${c}</th>`).join('')}</tr>
+  ${S.items.map((it,i)=>`<tr><td>${i+1}</td><td>${esc(desc(it))}</td><td class="r">${esc(num(it.qty))}</td><td class="r">${money(num(it.price))}</td><td class="r">${money(num(it.qty)*num(it.price))}</td></tr>`).join('')}</table>
+  <div class="sum">${S.paid&&S.stamp!==false?`<div class="stamp">${ST[L]}<small>${fd(S.pdate)}</small></div>`:''}<table class="tot">${rg==='rebu'?'':`<tr><td>${t.base}</td><td class="r">${money(baseShown)}</td></tr>`}<tr><td>${vatLbl}</td><td class="r">${vatTxt}</td></tr><tr class="g"><td>${t.tot}</td><td class="r">${money(tt.total)}</td></tr></table></div>
+  <div class="lb sec">${rg==='gen'?t.pay:t.reg}</div>
+  ${legend?`<p>${legend}</p>`:''}<p>${pay}</p>${bk}
+  <div class="sg"><div>${t.sig[0]}</div><div>${t.sig[1]}</div></div>
+  <div class="ft"><span>${esc(seller.name)} · NIF ${esc(seller.nif)} · ${esc(seller.addr)}</span><span>${esc(S.num)} · ${pn}/${pc}</span></div></div>`;
+}
+const TM={es:['Tel.','Email'],nl:['Tel.','E-mail'],en:['Phone','Email'],pl:['Tel.','E-mail'],de:['Tel.','E-Mail']};
+const ST={es:'PAGADO',nl:'BETAALD',en:'PAID',pl:'ZAPŁACONO',de:'BEZAHLT'};
+const contact=(o,L)=>(o&&o.tel?`<br>${TM[L][0]}: ${esc(o.tel)}`:'')+(o&&o.mail?`<br>${TM[L][1]}: ${esc(o.mail)}`:'');
+/* Code 128-B barcode of the invoice number */
+const C128='212222 222122 222221 121223 121322 131222 122213 122312 132212 221213 221312 231212 112232 122132 122231 113222 123122 123221 223211 221132 221231 213212 223112 312131 311222 321122 321221 312212 322112 322211 212123 212321 232121 111323 131123 131321 112313 132113 132311 211313 231113 231311 112133 112331 132131 113123 113321 133121 313121 211331 231131 213113 213311 213131 311123 311321 331121 312113 312311 332111 314111 221411 431111 111224 111422 121124 121421 141122 141221 112214 112412 122114 122411 142112 142211 241211 221114 413111 241112 134111 111242 121142 121241 114212 124112 124211 411212 421112 421211 212141 214121 412121 111143 111341 131141 114113 114311 411113 411311 113141 114131 311141 411131 211412 211214 211232'.split(' ');
+let BC={k:'',u:'',w:0};
+function barcode(txt){
+  txt=String(txt||'').replace(/[^\x20-\x7e]/g,'');if(!txt)return BC={k:'',u:'',w:0};if(BC.k===txt)return BC;
+  try{const codes=[104,...[...txt].map(c=>c.charCodeAt(0)-32)];let s=104;codes.slice(1).forEach((c,i)=>s+=c*(i+1));codes.push(s%97);
+  const pat=codes.map(c=>C128[c]).join('')+'2331112';const q=10,mods=[...pat].reduce((a,b)=>a+ +b,0)+2*q,k=4,H=42*k/1.5|0;
+  const cv=document.createElement('canvas');cv.width=mods*k;cv.height=H;const x=cv.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,cv.width,H);x.fillStyle='#000';
+  let p=q;[...pat].forEach((w,i)=>{w=+w;if(i%2===0)x.fillRect(p*k,0,w*k,H);p+=w});
+  BC={k:txt,u:cv.toDataURL('image/png'),w:mods*1.5};}catch(e){BC={k:'',u:'',w:0}}return BC}
+let QR='';
+function pagesHtml(){QR=showQr()?qrImg():'';const pc=S.lang?2:1;const out=[page('es',false,1,pc)];if(S.lang)out.push(page(S.lang,true,2,pc));return out}
+function render(){
+  const ps=pagesHtml();
+  $('sheets').innerHTML=ps.map(p=>`<div class="sheetBox">${p}</div>`).join('');
+  fit();
+  const tt=totals();$('totTxt').textContent='Итого '+money(tt.total);
+  $('capTxt').textContent=(S.issued?'Выставлен · ':'Черновик · ')+(S.lang?'2 страницы: испанский + перевод':'1 страница');
+  const h=[];if(S.buyer.vat&&!vatOk(S.buyer.vat))h.push('Проверьте НДС-номер покупателя.');
+  const rg=regOf(S);
+  if(rg==='eu'&&!S.buyer.vat)h.push('Для освобождения 0 % нужен НДС-номер покупателя (проверьте его в VIES).');
+  if(rg==='eu'&&S.buyer.country==='ES')h.push('Покупатель из Испании: освобождение для поставки внутри ЕС не подходит.');
+  if(rg==='exp'&&COUNTRIES[S.buyer.country]&&S.buyer.country!=='ES')h.push('Страна покупателя в ЕС — это не экспорт.');
+  if(rg==='rebu'&&S.items.some(it=>!num(it.cost)))h.push('Для REBU укажите цену покупки каждой позиции: НДС считается с маржи.');
+  $('regHint').textContent={eu:'Продажа фирме с НДС-номером другой страны ЕС. Попадает в модели 303 (casilla 59) и 349.',gen:'Покупатель платит 21 % НДС, вы перечисляете его в модели 303.',rebu:'НДС 21 % платится только с вашей маржи и уже включён в цену. На счёте НДС отдельно не показывается.',exp:'Товар уезжает за пределы ЕС. Нужен документ об экспорте (таможня).'}[rg];
+  if(!ibanOk(seller.iban))h.push('Ваш IBAN не проходит проверку.');
+  $('vatHint').textContent=h.join(' ');
+  const to=[S.buyer.mail&&'email '+S.buyer.mail,S.buyer.tel&&'тел. '+S.buyer.tel].filter(Boolean);
+  $('sendHint').textContent=(to.length?'Кому: '+to.join(' · ')+'. ':'Добавьте email или телефон покупателя. ')+'PDF прикрепится к сообщению, текст — на языке перевода.';$('vatHint').className='hint'+(h.length?' err':'');
+}
+function fit(){document.querySelectorAll('.sheetBox').forEach(bx=>{const pg=bx.firstElementChild;const k=bx.clientWidth/794;pg.style.transform=`scale(${k})`;bx.style.height=pg.offsetHeight*k+'px'})}
+const ro=new ResizeObserver(fit);ro.observe($('sheets'));
+
+/* ---------- actions ---------- */
+let flashT;function flash(t,bad){$('msg').textContent=t;$('msg').style.color=bad?'#c23b2a':'';clearTimeout(flashT);flashT=setTimeout(()=>$('msg').textContent='',6000)}
+async function makePdf(){
+  if(!window.html2canvas||!window.jspdf)throw new Error('lib');
+  const {jsPDF}=window.jspdf;const doc=new jsPDF({unit:'mm',format:'a4',compress:true});
+  const host=$('cap');host.innerHTML=pagesHtml().join('');
+  const pgs=[...host.children];
+  for(let i=0;i<pgs.length;i++){
+    const c=await html2canvas(pgs[i],{scale:2.5,backgroundColor:'#fff',logging:false});
+    if(i)doc.addPage();let w=210,h=c.height*210/c.width;if(h>297){w=w*297/h;h=297}
+    doc.addImage(c.toDataURL('image/jpeg',.93),'JPEG',(210-w)/2,0,w,h);
+  }
+  host.innerHTML='';return doc.output('blob');
+}
+$('bPdf').addEventListener('click',async()=>{
+  if(!S.num){flash('Укажите номер счёта',1);return}
+  $('bPdf').disabled=true;flash('Готовлю PDF…');
+  try{
+    const was=S.issued;let blob;try{await issue();blob=await makePdf()}catch(err){if(!was){S.issued=false;delete S.hash;delete S.prevHash;delete S.issuedAt}throw err}await saveInvoice();fillForm();render();
+    const x=await outFile(blob,'Factura_'+S.num.replace(/[^\w.-]/g,'_')+'.pdf','application/pdf');flash(x==='cancel'?'Счёт выставлен, PDF не сохранён':'PDF сохранён');
+  }catch(e){flash(e&&e.code==='declined'?'Скачивание отменено':e&&e.message==='lib'?'Библиотеки не загрузились — обновите страницу':'Не получилось: '+(e&&(e.code||e.message)||e),1)}
+  finally{$('bPdf').disabled=false}
+});
+$('bSave').addEventListener('click',async()=>{if(!S.num){flash('Укажите номер счёта',1);return}
+  if(!S.issued){const d=hist.find(h=>h.num===S.num&&isIssued(h));if(d&&OPEN!==S.num){flash('Номер '+S.num+' уже занят выставленным счётом',1);return}}
+  await saveInvoice();OPEN=S.num;flash(S.issued?'Оплата сохранена':'Черновик '+S.num+' сохранён — в учёт попадёт после выставления (PDF или отправка)')});
+/* issuing: number check, then a SHA-256 chain over issued invoices (integrity trail) */
+let OPEN=null;
+async function sha(t){try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}catch(e){return''}}
+const chainStr=h=>[seller.nif,h.num,h.date,regOf(h),recT(h).total.toFixed(2),h.buyer&&h.buyer.vat||'',h.prevHash||'',h.issuedAt].join('|');
+async function issue(){
+  if(S.issued)return;
+  if(!/\d/.test(S.num))throw new Error('проверьте номер счёта');
+  const d=hist.find(h=>h.num===S.num&&isIssued(h));if(d)throw new Error('номер '+S.num+' уже использован — откройте новый счёт');
+  if(!S.buyer.name)throw new Error('укажите покупателя');
+  const prev=hist.filter(h=>h.hash).sort((a,b)=>(a.issuedAt||0)-(b.issuedAt||0)).pop();
+  S.issued=true;S.issuedAt=Date.now();S.prevHash=prev?prev.hash:'';S.hash=await sha(chainStr(S));OPEN=S.num}
+$('mkRect').addEventListener('click',()=>{const o=JSON.parse(JSON.stringify(S));const b0=blank();
+  S={...b0,lang:o.lang,reg:regOf(o),vat:o.vat,buyer:o.buyer,items:(o.items||[]).map(it=>({...it,qty:-num(it.qty)})),rect:{num:o.num,date:o.date,reason:'anul'},qr:false};
+  OPEN=null;numTouched=false;suggestNum();fillForm();render();window.scrollTo(0,0);flash('Исправительный счёт к № '+o.num+' — проверьте суммы и выставьте')});
+$('bNew').addEventListener('click',()=>{OPEN=null;S=blank();S.buyer={name:'',extra:'',vat:'',street:'',city:'',country:'NL',iban:''};numTouched=false;suggestNum();fillForm();render();view('form');window.scrollTo(0,0)});
+
+/* ---------- send by email / WhatsApp ---------- */
+const MSG={
+ es:(n,a,p,s)=>`Buenos días:\n\nLe envío adjunta la factura n.º ${n} por importe de ${a}.${p?'\n'+p:''}\n\nUn saludo,\n${s}`,
+ nl:(n,a,p,s)=>`Goedendag,\n\nIn de bijlage vindt u factuur nr. ${n} voor een bedrag van ${a}.${p?'\n'+p:''}\n\nMet vriendelijke groet,\n${s}`,
+ en:(n,a,p,s)=>`Hello,\n\nPlease find attached invoice no. ${n} for ${a}.${p?'\n'+p:''}\n\nKind regards,\n${s}`,
+ pl:(n,a,p,s)=>`Dzień dobry,\n\nw załączniku przesyłam fakturę nr ${n} na kwotę ${a}.${p?'\n'+p:''}\n\nZ poważaniem,\n${s}`,
+ de:(n,a,p,s)=>`Guten Tag,\n\nanbei erhalten Sie die Rechnung Nr. ${n} über ${a}.${p?'\n'+p:''}\n\nMit freundlichen Grüßen,\n${s}`};
+const PAYL={
+ es:(i,d)=>`Puede abonarla por transferencia a la cuenta ${i}${d?' antes del '+d:''}.`,
+ nl:(i,d)=>`U kunt betalen per overschrijving naar ${i}${d?' vóór '+d:''}.`,
+ en:(i,d)=>`Please pay by bank transfer to ${i}${d?' by '+d:''}.`,
+ pl:(i,d)=>`Prosimy o przelew na rachunek ${i}${d?' do '+d:''}.`,
+ de:(i,d)=>`Bitte überweisen Sie den Betrag auf das Konto ${i}${d?' bis '+d:''}.`};
+const PAIDL={es:'La factura ya está pagada. ¡Gracias!',nl:'De factuur is al betaald. Dank u wel!',en:'This invoice has already been paid. Thank you!',pl:'Faktura została już opłacona. Dziękujemy!',de:'Die Rechnung ist bereits bezahlt. Vielen Dank!'};
+function sendText(L){const t=totals();const p=S.paid?PAIDL[L]:PAYL[L](seller.iban,S.due?fd(S.due):'');
+  return MSG[L](S.num,money(t.total),p,seller.name+(seller.tel?'\n'+seller.tel:''))}
+async function sendInv(via){
+  if(!S.num){flash('Укажите номер счёта',1);return}
+  const mail=(S.buyer.mail||'').trim(),tel=(S.buyer.tel||'').replace(/[^\d]/g,'');
+  if(via==='mail'&&mail){try{navigator.clipboard&&navigator.clipboard.writeText(mail)}catch(e){}}
+  const btn=$(via==='mail'?'sendMail':'sendWa');btn.disabled=true;flash('Готовлю PDF…');
+  try{
+    const was=S.issued;let blob;try{await issue();blob=await makePdf()}catch(err){if(!was){S.issued=false;delete S.hash;delete S.prevHash;delete S.issuedAt}throw err}await saveInvoice();fillForm();render();
+    const L=S.lang||'es',text=sendText(L),subj=T[L].t[0]+T[L].t.slice(1).toLowerCase()+' '+S.num;
+    const name='Factura_'+S.num.replace(/[^\w.-]/g,'_')+'.pdf',file=new File([blob],name,{type:'application/pdf'});
+    if(navigator.canShare&&navigator.canShare({files:[file]})){
+      try{await navigator.share({files:[file],title:subj,text});
+        flash(via==='mail'?(mail?'Email клиента скопирован — вставьте его в поле «Кому»':'Готово'):'Готово');return}
+      catch(e){if(e&&e.name==='AbortError'){flash('Отправка отменена');return}}
+    }
+    try{await outFile(blob,name,'application/pdf')}catch(e){}
+    const url=via==='mail'?`mailto:${encodeURIComponent(mail)}?subject=${encodeURIComponent(subj)}&body=${encodeURIComponent(text)}`:`https://wa.me/${tel}?text=${encodeURIComponent(text)}`;
+    const w=window.open(url,'_blank');if(!w&&via==='mail')location.href=url;
+    flash('PDF сохранён — прикрепите его к '+(via==='mail'?'письму':'сообщению'));
+  }catch(e){flash(e&&e.message==='lib'?'Модули PDF не загрузились — обновите страницу':'Не получилось: '+(e&&(e.message||e.code)||e),1)}
+  finally{btn.disabled=false}
+}
+$('sendMail').addEventListener('click',()=>sendInv('mail'));
+$('sendWa').addEventListener('click',()=>sendInv('wa'));
+
+/* ---------- register ---------- */
+async function outFile(blob,name,type){
+  if(typeof giveFile==='function')return giveFile(blob,name,type);
+  const dl=window.claude&&claude.use?await claude.use('downloads'):null;
+  if(!dl)throw new Error('скачивание недоступно в этом окне');
+  await dl.save({filename:name,data:blob});return 'saved'}
+const RM=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+
+function rRange(){const t=$('rType').value,ty=today();let f,to,lab,file;
+  if(t==='m'){const v=$('rMonth').value||ty.slice(0,7);const[y,m]=v.split('-');f=v+'-01';to=v+'-'+pad(new Date(+y,+m,0).getDate());lab=RM[+m-1]+' de '+y;file=y+'-'+m}
+  else if(t==='q'){const y=($('rYear').value||ty.slice(0,4)).trim(),q=+$('rQ').value||1;f=y+'-'+pad(q*3-2)+'-01';to=y+'-'+pad(q*3)+'-'+pad(new Date(+y,q*3,0).getDate());lab=q+'.º trimestre de '+y;file=y+'-T'+q}
+  else if(t==='y'){const y=($('rYear').value||ty.slice(0,4)).trim();f=y+'-01-01';to=y+'-12-31';lab='año '+y;file=y}
+  else{f=$('rFrom').value||'2000-01-01';to=$('rTo').value||ty;if(f>to)[f,to]=[to,f];lab='del '+fd(f)+' al '+fd(to);file=f+'_'+to}
+  return{f,to,lab,file}}
+function rRows(){const r=rRange();return hist.filter(h=>h&&isIssued(h)&&h.date&&h.date>=r.f&&h.date<=r.to).sort((a,b)=>a.date.localeCompare(b.date)||String(a.num).localeCompare(String(b.num)))}
+function rShow(){const t=$('rType').value;$('rbM').hidden=t!=='m';$('rbQ').hidden=t!=='q'&&t!=='y';$('rQl').hidden=t!=='q';$('rbC').hidden=t!=='c';
+  const rows=rRows(),s=rows.reduce((a,h)=>a+recT(h).total,0),n=rows.length;
+  $('rInfo').textContent=n?`${n} ${n%10===1&&n%100!==11?'счёт':[2,3,4].includes(n%10)&&![12,13,14].includes(n%100)?'счёта':'счетов'} на ${money(s)}`:'За этот период счетов нет'}
+async function rCsv(){const r=rRange(),rows=rRows();if(!rows.length)throw new Error('за этот период счетов нет');
+  const n=v=>(Math.round(v*100)/100).toFixed(2).replace('.',','),q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
+  const lines=[['Número','Fecha','Cliente','NIF-UE','País','Base imponible','Tipo IVA %','Cuota IVA','Total','Estado','Fecha de pago','Forma de pago','Teléfono','Email'].map(q).join(';')];let tb=0,tv=0,tt=0;
+  rows.forEach(h=>{const t=recT(h),b=h.buyer||{};tb+=t.base;tv+=t.vat;tt+=t.total;
+    lines.push([h.num,fd(h.date),b.name,b.vat,b.country,n(t.base),h.vat||0,n(t.vat),n(t.total),h.paid?'Pagada':'Pendiente',h.paid?fd(h.pdate):'',h.paid?(h.method==='cash'?'Efectivo':'Transferencia'):'',b.tel,b.mail].map(q).join(';'))});
+  lines.push(['TOTAL','','','','',n(tb),'',n(tv),n(tt),'','','','',''].map(q).join(';'));
+  return outFile(new Blob(['﻿'+lines.join('\r\n')],{type:'text/csv'}),'Registro_facturas_'+r.file+'.csv','text/csv')}
+async function rPdf(){const r=rRange(),rows=rRows();if(!rows.length)throw new Error('за этот период счетов нет');
+  if(!window.html2canvas||!window.jspdf)throw new Error('lib');
+  const per=24,pages=[];for(let i=0;i<rows.length;i+=per)pages.push(rows.slice(i,i+per));
+  let tb=0,tv=0,tt=0,pb=0;rows.forEach(h=>{const t=recT(h);tb+=t.base;tv+=t.vat;tt+=t.total;if(h.paid)pb+=t.total});
+  const last=pages.length-1;
+  const html=pages.map((pg,pi)=>`<div class="rg"><h3>REGISTRO DE FACTURAS EMITIDAS</h3><div class="sub">${esc(seller.name)} · NIF ${esc(seller.nif)} · Periodo: ${esc(r.lab)} (${fd(r.f)} – ${fd(r.to)})</div>
+  <table><tr><th>Nº factura</th><th>Fecha</th><th>Cliente</th><th>NIF-UE</th><th class="r">Base imp.</th><th class="r">IVA</th><th class="r">Total</th><th>Estado</th></tr>
+  ${pg.map(h=>{const t=recT(h),b=h.buyer||{};return`<tr><td><b>${esc(h.num)}</b></td><td>${fd(h.date)}</td><td>${esc(b.name)}</td><td>${esc(b.vat)}</td><td class="r">${money(t.base)}</td><td class="r">${money(t.vat)}</td><td class="r">${money(t.total)}</td><td>${h.paid?'Pagada '+fd(h.pdate):'Pendiente'}</td></tr>`}).join('')}
+  ${pi===last?`<tr class="t"><td colspan="4">TOTAL · ${rows.length} ${rows.length===1?'factura':'facturas'}</td><td class="r">${money(tb)}</td><td class="r">${money(tv)}</td><td class="r">${money(tt)}</td><td></td></tr>`:''}</table>
+  ${pi===last?`<div class="rs"><span>Cobrado: <b>${money(pb)}</b></span><span>Pendiente de cobro: <b>${money(tt-pb)}</b></span></div>`:''}
+  <div class="ft"><span>Generado el ${fd(today())}</span><span>${pi+1}/${pages.length}</span></div></div>`);
+  const {jsPDF}=window.jspdf;const doc=new jsPDF({unit:'mm',format:'a4',compress:true});const host=$('cap');host.innerHTML=html.join('');
+  try{const els=[...host.children];for(let i=0;i<els.length;i++){const c=await html2canvas(els[i],{scale:2.5,backgroundColor:'#fff',logging:false});if(i)doc.addPage();doc.addImage(c.toDataURL('image/jpeg',.93),'JPEG',0,0,210,Math.min(297,c.height*210/c.width))}}
+  finally{host.innerHTML=''}
+  return outFile(doc.output('blob'),'Registro_facturas_'+r.file+'.pdf','application/pdf')}
+['rType','rMonth','rQ','rYear','rFrom','rTo'].forEach(id=>{$(id).addEventListener('change',rShow);$(id).addEventListener('input',rShow)});
+const rErr=e=>flash(e&&e.code==='declined'?'Скачивание отменено':e&&e.message==='lib'?'Модули PDF не загрузились — обновите страницу':'Не получилось: '+(e&&(e.message||e.code)||e),1);
+$('rCsv').addEventListener('click',async()=>{try{const x=await rCsv();if(x!=='cancel')flash('Реестр готов')}catch(e){rErr(e)}});
+$('rPdf').addEventListener('click',async()=>{const b=$('rPdf');b.disabled=true;flash('Готовлю реестр…');try{const x=await rPdf();if(x!=='cancel')flash('Реестр готов')}catch(e){rErr(e)}finally{b.disabled=false}});
+{const d=today();$('rMonth').value=d.slice(0,7);$('rYear').value=d.slice(0,4);$('rQ').value=String(Math.floor((+d.slice(5,7)-1)/3)+1);$('rFrom').value=d.slice(0,8)+'01';$('rTo').value=d}
+
+/* ---------- history ---------- */
+let HLIST=[];
+function renderHist(){
+  const list=HLIST=[...hist].sort((a,b)=>(b.date||'').localeCompare(a.date||'')||(b.num||'').localeCompare(a.num||''));
+  $('hCount').textContent=list.length?'('+list.length+')':'';$('hEmpty').hidden=!!list.length;
+  $('hList').innerHTML=list.map(h=>`<button type="button" class="hrow" data-i="${HLIST.indexOf(h)}"><span><b>${esc(h.num)}</b> · ${esc(h.buyer&&h.buyer.name)}</span><span class="a">${money(h.total||0)}</span><span class="m">${fd(h.date)}</span><span class="tag ${h.paid?'':'u'}">${!isIssued(h)?'Черновик':(/^R/.test(h.num)?'Исправит. · ':'')+(h.paid?'Оплачен':'Не оплачен')}${!h.paid&&claimsFor(h.num).length?' · клиент сообщил об оплате':''}</span></button>`).join('');
+  clientOpts();
+}
+$('hList').addEventListener('click',e=>{const r=e.target.closest('.hrow');if(!r)return;const h=HLIST[+r.dataset.i];if(!h)return;
+  try{const c=JSON.parse(JSON.stringify(h));const b0=blank();
+  S={...b0,...c,buyer:{...b0.buyer,...(c.buyer||{})},items:Array.isArray(c.items)&&c.items.length?c.items:b0.items};S.issued=isIssued(c);
+  OPEN=S.num;numTouched=true;view('form');fillForm();render();window.scrollTo(0,0);flash(S.issued?'Открыт выставленный счёт '+S.num:'Открыт черновик '+S.num)}
+  catch(err){flash('Не удалось открыть счёт: '+(err&&err.message||err),1)}});
+function view(v){if(ROLE==='client')v='client';$('vClient').hidden=v!=='client';document.querySelector('.bar').hidden=v==='client';$('vForm').hidden=v!=='form';$('vHist').hidden=v!=='hist';$('vAcc').hidden=v!=='acc';$('tNew').setAttribute('aria-selected',String(v==='form'));$('tHist').setAttribute('aria-selected',String(v==='hist'));$('tAcc').setAttribute('aria-selected',String(v==='acc'));document.querySelectorAll('#bNew,#bSave,#bPdf').forEach(b=>b.hidden=v==='acc');roleButtons();if(v==='form')requestAnimationFrame(fit)}
+$('tAcc').addEventListener('click',()=>{renderAcc();view('acc');window.scrollTo(0,0)});
+$('tNew').addEventListener('click',()=>{view('form');window.scrollTo(0,0)});$('tHist').addEventListener('click',()=>{renderHist();rShow();view('hist');window.scrollTo(0,0)});
+
+
+/* ---------- accounting ---------- */
+const CATS=[['goods','Покупка товара (монеты, банкноты)'],['ship','Доставка и почта'],['fees','Комиссии банка и площадок'],['reta','Взнос autónomo (RETA)'],['gestor','Гестор, бухгалтер'],['phone','Связь и интернет'],['soft','Программы, подписки, сайт'],['travel','Поездки, ярмарки'],['supplies','Материалы, упаковка'],['rent','Аренда, коммунальные'],['tax','Налоги и сборы (кроме НДС и IRPF)'],['other','Прочее']];
+const CATN=Object.fromEntries(CATS);
+const CAT_ES={goods:'Compras de mercaderías',ship:'Transportes',fees:'Servicios bancarios',reta:'Seguridad Social del titular',gestor:'Servicios de profesionales independientes',phone:'Suministros',soft:'Otros servicios exteriores',travel:'Desplazamientos',supplies:'Otros aprovisionamientos',rent:'Arrendamientos y suministros',tax:'Otros tributos',other:'Otros gastos'};
+const ORIG={es:'Interior',eu:'Adquisición intracomunitaria',rebu:'Adquisición en REBU',priv:'Particular / sin IVA'};
+const FXC=[['it','Компьютер, телефон, программы',26],['furn','Мебель, витрины, оборудование офиса',10],['mach','Машины и оборудование',12],['tool','Инструменты',30],['car','Транспорт',16],['small','До 300 € — списать сразу',100]];
+const FXK=Object.fromEntries(FXC.map(c=>[c[0],c]));
+const REG_ES={eu:'Entrega intracomunitaria exenta (art. 25)',gen:'Régimen general',rebu:'REBU — objetos de colección',exp:'Exportación exenta (art. 21)'};
+let AY=+today().slice(0,4),AQ=Math.floor((+today().slice(5,7)-1)/3)+1,ASUB='ov',EDIT=null,FEDIT=null,ASSETS=null;
+$('eCat').innerHTML=CATS.map(([k,v])=>`<option value="${k}">${v}</option>`).join('');
+$('xCat').innerHTML=FXC.map(([k,v,c])=>`<option value="${k}">${v}${c<100?' · '+c+' % в год':''}</option>`).join('');
+const qRange=(y,q)=>q?[y+'-'+pad(q*3-2)+'-01',y+'-'+pad(q*3)+'-'+pad(new Date(y,q*3,0).getDate())]:[y+'-01-01',y+'-12-31'];
+const inR=(d,[f,t])=>d&&d>=f&&d<=t;
+const dnum=s=>Date.UTC(+s.slice(0,4),+s.slice(5,7)-1,+s.slice(8,10))/864e5;
+function eT(x){const o=x.orig||'es',b=num(x.base),rate=num(x.vat);
+  if(o==='es'){const v=r2(b*rate/100),d=x.ded!==false&&rate>0?v:0;return{base:b,vat:v,total:b+v,ded:d,aic:0,cost:r2(b+v-d),o}}
+  if(o==='eu'){const v=r2(b*rate/100);return{base:b,vat:v,total:b,ded:v,aic:v,cost:b,o}}
+  return{base:b,vat:0,total:b,ded:0,aic:0,cost:b,o}}
+function amAcc(a,t){if(!a.date||t<a.date)return 0;const c=num(a.cost),k=(FXK[a.cat]||FXK.other||[0,0,10])[2];if(k>=100)return c;
+  const end=a.end&&a.end<t?a.end:t;return Math.min(c,r2(c*k/100*(dnum(end)-dnum(a.date)+1)/365))}
+function amIn(a,[f,t]){const prev=new Date(Date.UTC(+f.slice(0,4),+f.slice(5,7)-1,+f.slice(8,10)-1)).toISOString().slice(0,10);return r2(amAcc(a,t)-amAcc(a,prev))}
+function sums(r){
+  const inv=hist.filter(h=>isIssued(h)&&inR(h.date,r)),ex=exps.filter(x=>inR(x.date,r)),fx=fixed.filter(a=>a.date&&a.date<=r[1]);
+  const o={inc:0,b01:0,c03:0,rb:0,rc:0,c59:0,c60:0,b10:0,c11:0,b28:0,c29:0,b30:0,c31:0,exp:0,am:0,inv,ex,e349:{},a349:{}};
+  inv.forEach(h=>{const t=recT(h),g=t.reg;o.inc+=t.base;
+    if(g==='gen'){o.b01+=t.base;o.c03+=t.vat}
+    else if(g==='rebu'){const bb=r2(t.margin-t.vat);o.b01+=bb;o.c03+=t.vat;o.rb+=bb;o.rc+=t.vat}
+    else if(g==='eu'){o.c59+=t.base;const k=(h.buyer&&h.buyer.vat||'').replace(/\s/g,'').toUpperCase()||(h.buyer&&h.buyer.name)||'?';(o.e349[k]=o.e349[k]||{v:k,n:h.buyer&&h.buyer.name,b:0}).b+=t.base}
+    else if(g==='exp')o.c60+=t.base});
+  ex.forEach(x=>{const t=eT(x);o.exp+=t.cost;
+    if(t.o==='es'&&t.ded){o.b28+=t.base;o.c29+=t.ded}
+    if(t.o==='eu'){o.b10+=t.base;o.c11+=t.aic;const k=(x.nif||'').replace(/\s/g,'').toUpperCase()||x.sup||'?';(o.a349[k]=o.a349[k]||{v:k,n:x.sup,b:0}).b+=t.base}});
+  fixed.forEach(a=>{o.am+=amIn(a,r);if(inR(a.date,r)&&num(a.vat)>0){o.b30+=num(a.cost);o.c31+=r2(num(a.cost)*num(a.vat)/100)}});
+  o.ivaOut=r2(o.c03+o.c11);o.ivaIn=r2(o.c29+o.c31+o.c11);o.r303=r2(o.ivaOut-o.ivaIn);
+  return o}
+const djPct=y=>{const v=cfg.dj&&cfg.dj[y];return v!=null&&v!==''?num(v):(y<=2024?7:5)};
+function irpf(y,toDate){const s=sums([y+'-01-01',toDate]);const I=s.inc,G=s.exp+s.am;const pre=I-G;
+  const dj=cfg.mode==='edn'?0:Math.min(2000,Math.max(0,pre)*djPct(y)/100);return{I,G,dj,R:pre-dj,s}}
+function m130(y,q){let paid=0,res=null;for(let i=1;i<=q;i++){const z=irpf(y,qRange(y,i)[1]);const c04=r2(Math.max(0,z.R)*0.2);const c07=Math.max(0,r2(c04-paid));res={...z,c04,c05:paid,c07};paid=r2(paid+c07)}return res}
+const DUE={1:'1–20 апреля',2:'1–20 июля',3:'1–20 октября',4:'1–30 января'};
+function deadlines(){const ty=today(),Y=+ty.slice(0,4),L=[];
+  for(const y of [Y-1,Y,Y+1]){
+    L.push([y+'-04-20','303 · 130 · 349 за I кв. '+y],[y+'-07-20','303 · 130 · 349 за II кв. '+y],[y+'-10-20','303 · 130 · 349 за III кв. '+y],[(y+1)+'-01-30','303 · 130 · 349 за IV кв. и 390 за '+y],[(y+1)+'-02-28','347 за '+y+' (если есть испанские контрагенты > 3005,06 €)'],[(y+1)+'-06-30','Renta (IRPF) за '+y]);
+    if(y===2027)L.push(['2027-07-01','VERI*FACTU обязателен для autónomo — перейти на программу AEAT']);}
+  return L.filter(d=>d[0]>=ty).sort((a,b)=>a[0].localeCompare(b[0])).slice(0,5).map(([d,t])=>({d,t,n:Math.round(dnum(d)-dnum(ty))}))}
+const tr=(l,sub,v,c)=>`<tr${c?` class="${c}"`:''}><td>${l}${sub?`<small>${sub}</small>`:''}</td><td>${v}</td></tr>`;
+function renderAcc(){
+  const years=new Set([AY,+today().slice(0,4)]);[...hist,...exps,...fixed].forEach(h=>h&&h.date&&years.add(+h.date.slice(0,4)));
+  $('aYear').innerHTML=[...years].sort((a,b)=>b-a).map(y=>`<option ${y===AY?'selected':''}>${y}</option>`).join('');
+  document.querySelectorAll('#aQ button').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.q===AQ)));
+  document.querySelectorAll('#aSub button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.s===ASUB)));
+  document.querySelectorAll('#vAcc section[data-p]').forEach(p=>p.hidden=p.dataset.p!==ASUB);
+  const r=qRange(AY,AQ),s=sums(r),cost=s.exp+s.am,profit=s.inc-cost;
+  const iss=hist.filter(isIssued),owe=h=>r2(recT(h).total+iss.filter(x=>x.rect&&x.rect.num===h.num).reduce((a,x)=>a+recT(x).total,0));
+  const unpaid=iss.filter(h=>!h.paid&&!h.rect&&owe(h)>0),debt=unpaid.reduce((a,h)=>a+owe(h),0),ty=today(),over=unpaid.filter(h=>h.due&&h.due<ty).length;
+  const per=AQ?['I','II','III','IV'][AQ-1]+' кв. '+AY:AY+' год';
+  $('aKp').innerHTML=`<div><span>Доходы · ${per}</span><b>${money(s.inc)}</b><small>без НДС · счетов: ${s.inv.length}</small></div><div><span>Расходы</span><b>${money(cost)}</b><small>${s.am?'вкл. амортизацию '+money(s.am):'записей: '+s.ex.length}</small></div><div class="hl"><span>Прибыль до налогов</span><b>${money(profit)}</b><small>доходы − расходы</small></div><div><span>Клиенты должны</span><b>${money(debt)}</b><small>неоплачено: ${unpaid.length}${over?` · <span class="over">просрочено ${over}</span>`:''}</small></div>`;
+  /* 303 */
+  $('aTaxH').textContent='Модель 303 — НДС · '+per;
+  let t3=tr('Начислено 21 % <small>casillas 01–03</small>','база '+money(s.b01)+(s.rb?' · в т. ч. маржа REBU '+money(s.rb):''),money(s.c03));
+  if(s.b10)t3+=tr('Покупки в ЕС — самоначисление','casillas 10–11 · база '+money(s.b10),money(s.c11));
+  t3+=tr('К вычету — расходы','casillas 28–29 · база '+money(s.b28),'− '+money(s.c29));
+  if(s.c31)t3+=tr('К вычету — основные средства','casillas 30–31 · база '+money(s.b30),'− '+money(s.c31));
+  if(s.c11)t3+=tr('К вычету — покупки в ЕС','casillas 36–37','− '+money(s.c11));
+  t3+=tr('Итог 303',s.r303<0?(AQ===4?'к возврату или компенсации':'к компенсации в следующих кварталах'):'к уплате',money(Math.abs(s.r303)),'big');
+  t3+=tr('Продажи в ЕС без НДС','casilla 59 · также в 349',money(s.c59));if(s.c60)t3+=tr('Экспорт','casilla 60',money(s.c60));
+  $('a303').innerHTML=t3;
+  /* 130 */
+  if(AQ){const m=m130(AY,AQ);$('a130H').textContent='Модель 130 · '+per;
+    $('a130').innerHTML=tr('Доходы с 1 января','casilla 01',money(m.I))+tr('Расходы с 1 января','casilla 02 · вкл. амортизацию'+(m.dj?' и '+djPct(AY)+' % difícil justificación '+money(m.dj):''),money(m.G+m.dj))+tr('Прибыль','casilla 03',money(m.R))+tr('20 %','casilla 04',money(m.c04))+tr('Уже уплачено в этом году','casilla 05','− '+money(m.c05))+tr('К уплате','casilla 07',money(m.c07),'big');
+    $('aTaxNote').textContent='Срок подачи 303, 130 и 349 за этот квартал: '+DUE[AQ]+(AQ===4?' '+(AY+1):'')+'.'}
+  else{let p=0;for(let i=1;i<=4;i++){const m=m130(AY,i);p+=m.c07}$('a130H').textContent='Модель 130 · '+AY;
+    $('a130').innerHTML=tr('Сумма авансов за год','',money(p),'big');$('aTaxNote').textContent='Годовой расчёт IRPF — на вкладке «Отчёты и сроки».'}
+  /* invoices */
+  const inv=[...s.inv].sort((a,b)=>b.date.localeCompare(a.date)||String(b.num).localeCompare(String(a.num)));
+  $('aInv').innerHTML=inv.length?inv.map(h=>{const t=recT(h),o=!h.paid&&h.due&&h.due<ty;return`<div class="ln"><span><b>${esc(h.num)}</b> · ${esc(h.buyer&&h.buyer.name)}</span><span class="a">${money(t.total)}</span><span class="m">${fd(h.date)} · ${({eu:'ЕС 0 %',gen:'НДС 21 %',rebu:'REBU',exp:'экспорт'})[t.reg]}${h.paid?' · оплачен '+fd(h.pdate):h.due?` · <span class="${o?'over':''}">срок ${fd(h.due)}</span>`:''}${claimTxt(h)}</span><span class="x">${h.paid||t.total<=0||owe(h)<=0?'<span class="tag">'+(t.total<0?'Исправит.':owe(h)<=0&&!h.paid?'Отменён':'Оплачен')+'</span>':`<button class="btn sm" data-pay="${esc(h.num)}">Отметить оплату</button>`}</span></div>`}).join(''):'<p class="hint">Выставленных счетов за этот период нет.</p>';
+  $('aDue').innerHTML=deadlines().map(d=>`<div class="dl"><b>${fd(d.d)}</b><span>${esc(d.t)}</span><span class="d ${d.n<=10?'over':''}">${d.n===0?'сегодня':'через '+d.n+' дн.'}</span></div>`).join('');
+  /* expenses */
+  const ex=[...s.ex].sort((a,b)=>b.date.localeCompare(a.date));
+  $('aExp').innerHTML=ex.length?ex.map(x=>{const t=eT(x);return`<div class="ln ed" data-e="${esc(x.id)}"><span><b>${esc(x.sup||CATN[x.cat]||'Расход')}</b>${docsOf(x).length?' 📎'+(docsOf(x).length>1?docsOf(x).length:''):''}</span><span class="a">${money(t.total)}</span><span class="m">${fd(x.date)} · ${esc(CATN[x.cat]||'')}${x.desc?' · '+esc(x.desc):''}</span><span class="m" style="text-align:right">${t.o==='eu'?'ЕС, самоначисл. '+money(t.aic):t.o==='rebu'?'REBU':t.o==='priv'?'без НДС':t.vat?'НДС '+money(t.vat):'без НДС'}</span></div>`}).join(''):'<p class="hint">Добавьте покупки товара, комиссии, взносы RETA, услуги гестора — они уменьшают налоги.</p>';
+  $('supList').innerHTML=[...new Set(exps.map(x=>x.sup).filter(Boolean))].map(v=>`<option value="${esc(v)}">`).join('');
+  /* fixed assets */
+  const ye=AY+'-12-31';
+  $('aFx').innerHTML=fixed.length?fixed.slice().sort((a,b)=>b.date.localeCompare(a.date)).map(a=>{const yr=amIn(a,[AY+'-01-01',ye]),acc=amAcc(a,ye);return`<div class="ln ed" data-f="${esc(a.id)}"><span><b>${esc(a.name)}</b></span><span class="a">${money(num(a.cost))}</span><span class="m">${fd(a.date)} · ${esc((FXK[a.cat]||[,''])[1])}${a.end?' · списано '+fd(a.end):''}</span><span class="m" style="text-align:right">за ${AY}: ${money(yr)} · остаток ${money(num(a.cost)-acc)}</span></div>`}).join(''):'<p class="hint">Пока нет. Если покупали для работы компьютер или телефон — добавьте.</p>';
+  /* 349 */
+  const e=Object.values(s.e349),a=Object.values(s.a349);
+  $('a349').innerHTML=(e.length||a.length)?[...e.map(c=>[c,'E']),...a.map(c=>[c,'A'])].map(([c,k])=>`<div class="ln"><span><b>${esc(c.v)}</b> · ключ ${k}</span><span class="a">${money(c.b)}</span><span class="m">${esc(c.n||'')} · ${k==='E'?'продажа':'покупка'}</span></div>`).join('')+`<p class="hint">Период: ${per}. Срок — вместе с 303.</p>`:'<p class="hint">В этом периоде операций с фирмами из ЕС нет — 349 не подаётся.</p>';
+  /* year: 390 + 347 + IRPF */
+  const ys=sums(qRange(AY,0)),z=irpf(AY,AY+'-12-31'),st=(cfg.stock&&cfg.stock[AY])||{},ei=num(st.ei),ef=num(st.ef);
+  const pre=z.I-z.G-ei+ef,dj=cfg.mode==='edn'?0:Math.min(2000,Math.max(0,pre)*djPct(AY)/100),net=pre-dj;let paid=0;for(let i=1;i<=4;i++)paid+=m130(AY,i).c07;
+  const cp={};iss.filter(h=>inR(h.date,qRange(AY,0))&&h.buyer&&h.buyer.country==='ES'&&regOf(h)!=='eu').forEach(h=>{const k=(h.buyer.vat||h.buyer.name);(cp[k]=cp[k]||{k,n:h.buyer.name,t:0,w:'клиент'}).t+=recT(h).total});
+  exps.filter(x=>inR(x.date,qRange(AY,0))&&(x.orig||'es')==='es'&&x.nif).forEach(x=>{const k=x.nif.toUpperCase();(cp[k]=cp[k]||{k,n:x.sup,t:0,w:'поставщик'}).t+=eT(x).total});
+  const l347=Object.values(cp).filter(c=>Math.abs(c.t)>3005.06);
+  $('aYearRep').innerHTML=`<table class="tx">${tr('390 — НДС за год','сумма четырёх 303',money(ys.r303))+tr('Продажи в ЕС за год','',money(ys.c59))}
+   <tr class="hd"><td colspan="2">IRPF за ${AY} (оценка для Renta)</td></tr>${tr('Доходы','',money(z.I))+tr('Расходы и амортизация','',money(z.G))+(ei||ef?tr('Изменение остатка товара','на 1.01: '+money(ei)+' · на 31.12: '+money(ef),money(ef-ei)):'')+(dj?tr('Difícil justificación',djPct(AY)+' %, не более 2000 €','− '+money(dj)):'')+tr('Чистый доход от деятельности','',money(net),'big')+tr('Авансы 130 за год','вычитаются в Renta',money(paid))}</table>
+   <p class="hint">347: ${l347.length?'нужно подать — '+l347.map(c=>esc(c.n||c.k)+' ('+c.w+', '+money(c.t)+')').join('; '):'испанских контрагентов с оборотом больше 3005,06 € нет, подавать не нужно.'}</p>`;
+  /* checks */
+  const yi=iss.filter(h=>h.date&&h.date.slice(0,4)===String(AY)),ser={};yi.forEach(h=>{const m=String(h.num).match(/^(R?)(\d+)(.*)$/);if(!m)return;(ser[m[1]+m[3]]=ser[m[1]+m[3]]||[]).push({n:+m[2],h})});
+  const msgs=[];Object.entries(ser).forEach(([k,l])=>{l.sort((a,b)=>a.n-b.n);const mx=l[l.length-1].n,have=new Set(l.map(x=>x.n)),miss=[];for(let i=1;i<=mx;i++)if(!have.has(i))miss.push(String(i).padStart(3,'0'));
+    if(miss.length)msgs.push(`<span class="over">Серия ${esc(k.replace(/^R/,'R … '))}: пропущены номера ${miss.join(', ')}</span>`);
+    for(let i=1;i<l.length;i++)if(l[i].h.date<l[i-1].h.date)msgs.push(`<span class="over">Счёт ${esc(l[i].h.num)} датирован раньше ${esc(l[i-1].h.num)}</span>`)});
+  const dr=hist.filter(h=>!isIssued(h)).length;
+  $('aChk').innerHTML=`<p class="hint" style="margin:0">${msgs.length?msgs.join('<br>'):`<span class="ok">Нумерация за ${AY} без пропусков, даты по порядку.</span>`}${dr?`<br>Черновиков: ${dr} — в учёт не входят.`:''}</p>`;
+  const seedNeeds=x=>{const h=hist.find(y=>y.num===x.num);return !h||(x.paid&&!h.paid)};const miss=SEED.filter(x=>x.manual&&seedNeeds(x));$('aImp').hidden=ASUB!=='ov'||!miss.length||ROLE!=='admin';$('aImpTxt').textContent=miss.map(x=>'Счёт '+x.num+' ('+(x.buyer&&x.buyer.name||'')+', '+money(x.total||0)+')').join('; ')+' — нет в учёте или не отмечены как оплаченные.';$('aKp').hidden=ASUB!=='ov';
+  /* settings */
+  if(document.activeElement&&!document.activeElement.closest('#vAcc section[data-p=st]')){$('cMode').value=cfg.mode||'eds';$('cDj').value=String(djPct(AY)).replace('.',',');$('cEi').value=st.ei||'';$('cEf').value=st.ef||''}
+}
+$('aYear').addEventListener('change',e=>{AY=+e.target.value;renderAcc()});
+$('aQ').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;AQ=+b.dataset.q;renderAcc()});
+$('aSub').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;ASUB=b.dataset.s;renderAcc()});
+$('aImpBtn').addEventListener('click',async()=>{const seedNeeds=x=>{const h=hist.find(y=>y.num===x.num);return !h||(x.paid&&!h.paid)};for(const x of SEED.filter(x=>x.manual&&seedNeeds(x))){const h=hist.find(y=>y.num===x.num);await saveRec(h?{...h,paid:true,method:x.method,pdate:x.pdate,saved:Date.now()}:JSON.parse(JSON.stringify(x)))}renderAcc();flash('Счета добавлены в учёт')});
+async function saveRec(rec){
+  hist=hist.filter(h=>h.num!==rec.num).concat(rec);lsPut({hist});
+  if(store){try{await store.collection('invoices').doc(rec.num.replace(/[^\w.~:@+-]/g,'_')||'x').set(rec)}catch(e){flash('Сохранено только в этом браузере',1)}}
+  renderHist()}
+async function putDoc(col,x){if(store){try{await store.collection(col).doc(x.id).set(x)}catch(e){flash('Сохранено только в этом браузере',1)}}}
+async function delDoc(col,id){if(store){try{await store.collection(col).doc(id).delete()}catch(e){}}}
+let cfgT;function saveCfg(){lsPut({cfg});clearTimeout(cfgT);cfgT=setTimeout(saveSeller,700)}
+$('cMode').addEventListener('change',e=>{cfg.mode=e.target.value;saveCfg();renderAcc()});
+$('cDj').addEventListener('change',e=>{cfg.dj={...(cfg.dj||{}),[AY]:e.target.value.trim()===''?'':num(e.target.value)};saveCfg();renderAcc()});
+['cEi','cEf'].forEach(id=>$(id).addEventListener('change',e=>{cfg.stock={...(cfg.stock||{})};cfg.stock[AY]={...(cfg.stock[AY]||{}),[id==='cEi'?'ei':'ef']:num(e.target.value)};saveCfg();renderAcc()}));
+/* mark paid */
+$('aInv').addEventListener('click',async e=>{const b=e.target.closest('[data-pay]');if(b){const n=b.dataset.pay;
+  b.parentElement.innerHTML=`<input type="date" value="${today()}" style="min-height:36px;border:1px solid var(--line);border-radius:8px;padding:4px 6px;background:var(--bg);font-size:16px"><select style="min-height:36px;border:1px solid var(--line);border-radius:8px;background:var(--bg);font-size:16px"><option value="transfer">Перевод</option><option value="cash">Наличные</option></select><button class="btn sm pri" data-ok="${esc(n)}">OK</button>`;return}
+  const k=e.target.closest('[data-ok]');if(!k)return;const h=hist.find(x=>x.num===k.dataset.ok);if(!h)return;
+  const box=k.parentElement,rec=JSON.parse(JSON.stringify(h));rec.paid=true;rec.pdate=box.querySelector('input').value||today();rec.method=box.querySelector('select').value;rec.saved=Date.now();
+  await saveRec(rec);renderAcc();flash('Счёт '+rec.num+' отмечен оплаченным')});
+/* expenses */
+function eMode(){const o=$('eOrig').value,cur=$('eCur').value;$('eFxL').hidden=cur==='EUR';$('eVatL').hidden=o==='rebu'||o==='priv';$('eDedL').hidden=o!=='es';
+  const u=cur==='EUR'?'€':cur;$('eBaseL').firstChild.textContent=(o==='es'?'Сумма без НДС, ':o==='eu'?'Сумма по счёту (без НДС), ':'Сумма, ')+u;eSum()}
+function eBaseEur(){const a=num($('eBase').value),c=$('eCur').value,fx=num($('eFx').value);return c==='EUR'?a:fx>0?r2(a/fx):0}
+function eSum(){const t=eT({orig:$('eOrig').value,base:eBaseEur(),vat:$('eVat').value,ded:$('eDed').checked});const fxn=$('eCur').value!=='EUR'?(num($('eFx').value)>0?'В евро: '+money(t.base)+' без НДС. ':'Укажите курс ЕЦБ на дату счёта (ecb.europa.eu). '):'';
+  $('eSum').textContent=fxn+(t.o==='eu'?`Самоначисление НДС ${money(t.aic)} — начисляется и сразу вычитается, к уплате 0. В расходы ${money(t.cost)}. Попадёт в 349 (ключ A).`:`Итого ${money(t.total)} · в расходы ${money(t.cost)}${t.ded?' · к вычету НДС '+money(t.ded):''}`)}
+['eBase','eVat','eDed','eFx'].forEach(id=>{$(id).addEventListener('input',eSum);$(id).addEventListener('change',eSum)});
+$('eCur').addEventListener('change',eMode);
+$('eOrig').addEventListener('change',eMode);
+$('eCat').addEventListener('change',()=>{if(['reta','tax'].includes($('eCat').value)){$('eOrig').value='priv';eMode()}});
+function eFill(x){EDIT=x?x.id:null;$('eDate').value=x?x.date:today();$('eCat').value=x?x.cat:'goods';$('eOrig').value=x?x.orig||'es':'es';$('eSup').value=x?x.sup||'':'';$('eNif').value=x?x.nif||'':'';$('eNum').value=x?x.num||'':'';$('eDesc').value=x?x.desc||'':'';$('eCur').value=x&&x.cur||'EUR';$('eFx').value=x&&x.fx?String(x.fx).replace('.',','):'';$('eBase').value=x?String(x.cur&&x.cur!=='EUR'?x.amt:x.base).replace('.',','):'';$('eVat').value=x?String(x.vat||21):'21';$('eDed').checked=x?x.ded!==false:true;$('eFile').value='';$('eCam').value='';
+  PEND=docsOf(x).map(d=>({...d}));NEW=[];GONE=[];AUTO=false;if(OCRC)OCRC.abort();$('eOcrSt').hidden=true;document.querySelectorAll('#expForm .ocr').forEach(e=>e.classList.remove('ocr'));drawAtt();$('eEnh').checked=true;
+  $('eDel').hidden=!x;$('expForm').hidden=false;eMode()}
+$('aAddExp').addEventListener('click',()=>eFill(null));
+$('eCancel').addEventListener('click',async()=>{$('expForm').hidden=true;EDIT=null;const n=NEW;NEW=[];PEND=[];GONE=[];for(const d of n)await rmDoc(d)});
+$('aExp').addEventListener('click',e=>{const r=e.target.closest('[data-e]');if(!r)return;const x=exps.find(z=>z.id===r.dataset.e);if(x){eFill(x);$('expForm').scrollIntoView({block:'nearest'})}});
+$('expForm').addEventListener('submit',async e=>{e.preventDefault();
+  const old=exps.find(z=>z.id===EDIT),o=$('eOrig').value;
+  const x={id:EDIT||'e'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),date:$('eDate').value||today(),cat:$('eCat').value,orig:o,sup:$('eSup').value.trim(),nif:$('eNif').value.trim(),num:$('eNum').value.trim(),desc:$('eDesc').value.trim(),base:eBaseEur(),cur:$('eCur').value,fx:$('eCur').value==='EUR'?0:num($('eFx').value),amt:num($('eBase').value),vat:o==='es'||o==='eu'?+$('eVat').value:0,ded:o==='es'?$('eDed').checked:o==='eu',saved:Date.now()};
+  if(!x.base){flash(x.cur!=='EUR'&&!x.fx?'Укажите курс валюты':'Укажите сумму',1);return}
+  if(o==='eu'&&!x.nif)flash('Для покупки в ЕС нужен VAT-номер поставщика (для 349)',1);
+  x.docs=PEND.slice();delete x.doc;NEW=[];const gone=GONE;GONE=[];setTimeout(()=>gone.forEach(rmDoc),0);
+  exps=exps.filter(z=>z.id!==x.id).concat(x);lsPut({exps});$('expForm').hidden=true;EDIT=null;AY=+x.date.slice(0,4);renderAcc();flash('Расход сохранён');await putDoc('expenses',x)});
+$('eDel').addEventListener('click',async()=>{const id=EDIT;if(!id)return;if($('eDel').dataset.c!=='1'){$('eDel').dataset.c='1';$('eDel').textContent='Точно удалить?';setTimeout(()=>{$('eDel').dataset.c='';$('eDel').textContent='Удалить'},4000);return}
+  const gone=exps.find(z=>z.id===id);exps=exps.filter(z=>z.id!==id);lsPut({exps});$('expForm').hidden=true;EDIT=null;renderAcc();flash('Расход удалён');await delDoc('expenses',id);for(const d of docsOf(gone))await rmDoc(d);for(const d of NEW)await rmDoc(d);NEW=[]});
+/* ---------- invoice scans for expenses ----------
+   asset storage when available (owner in claude.ai); else a compressed copy in the private db; else this browser */
+let PEND=[],NEW=[],GONE=[];const SCACHE={};
+const docsOf=x=>!x?[]:Array.isArray(x.docs)?x.docs:x.doc?[{k:'a',id:x.doc,type:'',name:'документ'}]:[];
+function loadImg(file){return new Promise((res,rej)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>res({im,u});im.onerror=()=>{URL.revokeObjectURL(u);rej(new Error('не удалось открыть изображение'))};im.src=u})}
+async function prepImg(file,enh,maxD,q){const {im,u}=await loadImg(file);try{
+  const k=Math.min(1,maxD/Math.max(im.naturalWidth,im.naturalHeight)),w=Math.round(im.naturalWidth*k),h=Math.round(im.naturalHeight*k);
+  const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,w,h);g.drawImage(im,0,0,w,h);
+  if(enh){const d=g.getImageData(0,0,w,h),p=d.data,hs=new Uint32Array(256);
+    for(let i=0;i<p.length;i+=4){const v=(p[i]*77+p[i+1]*150+p[i+2]*29)>>8;p[i]=v;hs[v]++}
+    const n=w*h;let acc=0,lo=0,hi=255;for(let v=0;v<256;v++){acc+=hs[v];if(acc<n*.01)lo=v;if(acc<n*.9)hi=v}
+    hi=Math.max(hi,60);lo=Math.min(lo,hi-120);if(lo<0)lo=0;const L=new Uint8ClampedArray(256);for(let v=0;v<256;v++){const t=(v-lo)/(hi-lo);L[v]=t<=0?0:t>=1?255:Math.round(255*Math.pow(t,1.3))}
+    for(let i=0;i<p.length;i+=4){const v=L[p[i]];p[i]=p[i+1]=p[i+2]=v}g.putImageData(d,0,0)}
+  return await new Promise(r=>c.toBlob(b=>r(b),'image/jpeg',q))}finally{URL.revokeObjectURL(u)}}
+const b2d=b=>new Promise((r,j)=>{const f=new FileReader();f.onload=()=>r(f.result);f.onerror=j;f.readAsDataURL(b)});
+async function addFiles(files,enh){
+  for(const f of files){const pdf=f.type==='application/pdf'||/\.pdf$/i.test(f.name);
+    try{flash('Обрабатываю '+(f.name||'фото')+'…');let d;
+      if(ASSETS){let blob=f,type=pdf?'application/pdf':'image/jpeg';if(!pdf)blob=await prepImg(f,enh,2200,.86);
+        const u=await ASSETS.upload(blob,{type});d={k:'a',id:u.id,type,name:f.name||(pdf?'factura.pdf':'scan.jpg')};PBLOB[u.id]=blob}
+      else if(!store){let blob=f,type=pdf?'application/pdf':'image/jpeg';if(!pdf)blob=await prepImg(f,enh,2200,.86);const id='i'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+        await IDB.put(id,blob);d={k:'i',id,type,name:f.name||(pdf?'factura.pdf':'scan.jpg')};PBLOB[id]=blob}
+      else{if(pdf)throw new Error('PDF здесь приложить нельзя — сфотографируйте счёт или откройте приложение на claude.ai');
+        let q=.8,m=1700,blob=await prepImg(f,enh,m,q);while(blob.size>180000&&m>700){m=Math.round(m*.8);q=Math.max(.55,q-.07);blob=await prepImg(f,enh,m,q)}
+        const data=await b2d(blob),id='s'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);SCACHE[id]=data;
+        if(store)await store.collection('scans').doc(id).set({id,type:'image/jpeg',data});else{const o=lsGet().scans||{};o[id]=data;lsPut({scans:o})}
+        d={k:'d',id,type:'image/jpeg',name:f.name||'scan.jpg'};PBLOB[id]=blob}
+      PEND.push(d);NEW.push(d);drawAtt();flash('Документ приложен — не забудьте сохранить расход')}
+    catch(err){flash((err&&err.code==='unsupported_type'?err.message:'Не удалось приложить: '+(err&&(err.message||err.code)||err)),1)}}
+  if(AUTO){AUTO=false;if(SAMPLE&&PEND.length)recognise()}}
+async function docUrl(d){if(d.k==='a'){if(SUPA_ON){try{return await sbUrl(d.id)}catch(e){return''}}return'/_blob/'+encodeURIComponent(d.id)}if(SCACHE[d.id])return SCACHE[d.id];
+  if(d.k==='i'){try{const b=PBLOB[d.id]||await IDB.get(d.id);return b?SCACHE[d.id]=URL.createObjectURL(b):''}catch(e){return''}}
+  try{let v='';if(store){const g=await store.collection('scans').doc(d.id).get();v=g.exists?g.data().data:''}if(!v)v=(lsGet().scans||{})[d.id]||'';if(typeof v==='string'&&v.startsWith('data:image/'))SCACHE[d.id]=v;return SCACHE[d.id]||''}catch(e){return''}}
+async function rmDoc(d){try{if(d.k==='i'){await IDB.del(d.id);delete PBLOB[d.id]}else if(d.k==='a'&&ASSETS)await ASSETS.delete(d.id);else if(d.k==='d'){delete SCACHE[d.id];if(store)await store.collection('scans').doc(d.id).delete();const o=lsGet().scans||{};delete o[d.id];lsPut({scans:o})}}catch(e){}}
+function drawAtt(){const el=$('eAtt');el.innerHTML=PEND.map((d,i)=>`<div class="th" data-v="${i}" role="button" tabindex="0" aria-label="Открыть документ ${i+1}"><img alt="">${d.type==='application/pdf'?'<span class="pt">PDF</span>':''}<button type="button" class="rm" data-rm="${i}" aria-label="Убрать">×</button></div>`).join('');
+  PEND.forEach(async(d,i)=>{let u='';if(d.type==='application/pdf'){u=SCACHE['t'+d.id]||'';if(!u){try{const r=await pdfPages(await blobOf(d),1,240);u=SCACHE['t'+d.id]=await b2d(r.images[0])}catch(e){return}}}else u=await docUrl(d);const im=el.querySelector(`[data-v="${i}"] img`);if(im&&u)im.src=u})}
+$('eCam').addEventListener('change',e=>{const f=[...e.target.files];e.target.value='';addFiles(f,$('eEnh').checked)});
+$('eFile').addEventListener('change',e=>{const f=[...e.target.files];e.target.value='';addFiles(f,$('eEnh').checked)});
+$('eAtt').addEventListener('click',async e=>{const rm=e.target.closest('[data-rm]');
+  if(rm){e.stopPropagation();const i=+rm.dataset.rm,d=PEND[i];PEND.splice(i,1);drawAtt();if(NEW.includes(d)){NEW=NEW.filter(z=>z!==d);await rmDoc(d)}else GONE.push(d);return}
+  const t=e.target.closest('[data-v]');if(t)openDoc(PEND[+t.dataset.v])});
+async function openDoc(d){if(!d)return;const u=await docUrl(d);if(!u){flash('Документ не найден',1);return}
+  $('vTit').textContent=d.name||'Документ';$('vOpen').href=u;$('vOpen').hidden=d.k==='d';if(SUPA_ON&&d.k==='a')$('vOpen').href=u;
+  $('vBody').innerHTML=d.type==='application/pdf'?`<p style="color:#fff;text-align:center">PDF откроется в отдельном окне.<br><br><a class="btn pri" href="${esc(u)}" target="_blank" rel="noopener" style="text-decoration:none">Открыть PDF</a></p>`:`<img alt="" src="${esc(u)}">`;$('viewer').hidden=false}
+$('vClose').addEventListener('click',()=>{$('viewer').hidden=true;$('vBody').innerHTML=''});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('viewer').hidden)$('vClose').click()});
+
+
+/* PDF pages -> images with pdf.js (main-thread worker: the page may not fetch or spawn cross-origin workers) */
+const PDFVS=['https://cdn.jsdelivr.net/npm/pdfjs-dist@6.2.108/legacy/build/','https://unpkg.com/pdfjs-dist@6.2.108/legacy/build/'];let PDFJS=null;
+async function pdfjs(){if(PDFJS)return PDFJS;let err;
+  for(const V of PDFVS){try{if(!globalThis.pdfjsWorker)globalThis.pdfjsWorker=await import(V+'pdf.worker.min.mjs');
+    const m=await import(V+'pdf.min.mjs');m.GlobalWorkerOptions.workerSrc=V+'pdf.worker.min.mjs';return PDFJS=m}catch(e){err=e}}
+  throw new Error('модуль PDF не загрузился')}
+async function pdfPages(blob,max,width){const lib=await pdfjs();
+  const doc=await lib.getDocument({data:new Uint8Array(await blob.arrayBuffer()),isEvalSupported:false,useSystemFonts:true}).promise;
+  const out=[];let text='';const n=Math.min(doc.numPages,max);
+  for(let i=1;i<=n;i++){const pg=await doc.getPage(i),v1=pg.getViewport({scale:1}),vp=pg.getViewport({scale:Math.min(3,width/v1.width)});
+    const c=document.createElement('canvas');c.width=Math.ceil(vp.width);c.height=Math.ceil(vp.height);const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);
+    await pg.render({canvasContext:g,canvas:c,viewport:vp}).promise;
+    out.push(await new Promise(r=>c.toBlob(b=>r(b),'image/jpeg',.88)));
+    try{const tc=await pg.getTextContent();text+=tc.items.map(t=>t.str).join(' ')+'\n'}catch(e){}}
+  try{doc.destroy()}catch(e){}return{images:out,text:text.replace(/[ \t]+/g,' ').trim(),pages:doc.numPages}}
+
+/* ---------- recognise an invoice photo with Claude (viewer's own account) ---------- */
+let SAMPLE=null,SLIM=null,AUTO=false,OCRC=null;const PBLOB={};
+async function blobOf(d){if(PBLOB[d.id])return PBLOB[d.id];if(d.k==='a'&&SUPA_ON){const {data,error}=await SB.storage.from('files').download(d.id);if(error)throw error;return data}if(d.k==='i'){const b=await IDB.get(d.id);if(!b)throw new Error('файл не найден');return b}
+  if(d.k==='a'){const r=await fetch('/_blob/'+encodeURIComponent(d.id));if(!r.ok)throw new Error('файл недоступен');return await r.blob()}
+  const u=await docUrl(d);if(!u)throw new Error('файл не найден');const [h,b64]=u.split(',');const bin=atob(b64),a=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)a[i]=bin.charCodeAt(i);return new Blob([a],{type:(h.match(/data:([^;]+)/)||[,'image/jpeg'])[1]})}
+const OCR_PROMPT=()=>`You read photos/scans of a purchase invoice (factura, factura simplificada/ticket or foreign invoice) received by a Spanish self-employed coin and banknote dealer.
+The BUYER (our side) is ${seller.name}, NIF ${seller.nif}. The SUPPLIER is the other party who issued the document — never return our own name or NIF as supplier.
+Read all pages together and reply with only one JSON object:
+{"date":"YYYY-MM-DD invoice date","supplier":"issuer name","nif":"issuer NIF/CIF/VAT number exactly as printed, or empty","number":"invoice number","description":"what was bought, max 8 words, in the document's language","base":number total WITHOUT VAT (taxable base; if several VAT rates, sum of bases),"vat_rate":21|10|4|0 main rate,"vat_amount":number,"total":number amount payable,"currency":"EUR or other code","origin":"es"|"eu"|"rebu"|"priv","category":"goods"|"ship"|"fees"|"gestor"|"phone"|"soft"|"travel"|"supplies"|"rent"|"tax"|"other","buyer_nif_on_invoice":true|false,"notes":"short Russian note about anything unclear, or empty"}
+Rules: origin "eu" = supplier VAT number from another EU country and no Spanish VAT charged (reverse charge / intra-community). origin "rebu" = text mentions "régimen especial de bienes usados" or "objetos de colección" / margin scheme — then base = total and vat_rate 0. origin "priv" = private person, receipt without VAT, or non-EU. Otherwise "es". category "goods" for coins, banknotes or other items bought for resale. Numbers use a dot as decimal separator, no thousands separators. Use null for a number you cannot read.`;
+async function recognise(){
+  if(!SAMPLE){flash(IN_CLAUDE?'Распознавание недоступно в этом окне':'Укажите ключ Anthropic API в разделе Учёт → Данные',1);return}
+  if(!PEND.length){flash('Сначала приложите фото, скан или PDF счёта',1);return}
+  const btn=$('eOcr'),st=$('eOcrSt');btn.disabled=true;st.hidden=false;st.textContent='Готовлю страницы…';
+  OCRC=new AbortController();
+  try{const max=(SLIM&&SLIM.images&&SLIM.images.maxCount)||5,blobs=[];let text='';
+    for(const d of PEND){if(blobs.length>=max)break;const b=await blobOf(d);
+      if(d.type==='application/pdf'||b.type==='application/pdf'){st.textContent='Открываю PDF…';
+        try{const r=await pdfPages(b,max-blobs.length,1700);blobs.push(...r.images);if(r.text)text+='\n--- '+(d.name||'PDF')+' ---\n'+r.text}
+        catch(err){throw new Error('PDF не открылся'+(err&&err.message?' ('+err.message+')':'')+'. Сфотографируйте счёт или сделайте снимок экрана')}}
+      else blobs.push(b)}
+    if(!blobs.length&&!text)throw new Error('нет страниц для чтения');
+    st.textContent='Читаю счёт… обычно 10–40 секунд';
+    const prompt=OCR_PROMPT()+(text?'\n\nText layer extracted from the PDF (may be incomplete or out of order; trust the page images if they disagree):\n'+text.slice(0,12000):'');
+    const r=await SAMPLE.json(prompt,{images:blobs.length?blobs:undefined,signal:OCRC.signal,cache:false});
+    if(!r||typeof r!=='object')throw{code:'invalid_json'};applyOcr(r)}
+  catch(e){const c=e&&e.code;st.textContent=c==='cancelled'?'Остановлено.':c==='not_granted'?'Вы не разрешили приложению обращаться к Claude — заполните поля вручную.':c==='rate_limited'?'Слишком много запросов или исчерпан лимит Claude — попробуйте позже.':c==='image_rejected'?'Это изображение не подходит — сделайте снимок чётче.':c==='invalid_json'||c==='empty_completion'?'Не удалось прочитать счёт — попробуйте другое фото или заполните вручную.':'Не получилось: '+((e&&(e.message||c))||e)}
+  finally{btn.disabled=false;OCRC=null}}
+function applyOcr(r){const set=(id,v)=>{if(v!=null&&v!==''){const el=$(id);el.value=v;el.classList.add('ocr')}};
+  const ds=String(r.date||'');if(/^\d{4}-\d{2}-\d{2}$/.test(ds))set('eDate',ds);
+  const o=['es','eu','rebu','priv'].includes(r.origin)?r.origin:'es';$('eOrig').value=o;$('eOrig').classList.add('ocr');
+  if(CATN[r.category]){$('eCat').value=r.category;$('eCat').classList.add('ocr')}
+  set('eSup',r.supplier&&String(r.supplier).slice(0,120));set('eNif',r.nif&&String(r.nif).replace(/\s/g,'').slice(0,20));set('eNum',r.number&&String(r.number).slice(0,40));set('eDesc',r.description&&String(r.description).slice(0,120));
+  const n=v=>typeof v==='number'&&isFinite(v)?v:num(v);let base=n(r.base),tot=n(r.total),rate=[21,10,4,0].includes(+r.vat_rate)?+r.vat_rate:21;
+  if(o==='rebu'||o==='priv'){base=tot||base}else if(!base&&tot&&o==='es')base=r2(tot/(1+rate/100));
+  if(base)set('eBase',String(r2(base)).replace('.',','));if(o==='es'||o==='eu'){$('eVat').value=String(o==='eu'&&!rate?21:rate);$('eVat').classList.add('ocr')}
+  if(o==='es'){$('eDed').checked=r.buyer_nif_on_invoice!==false&&rate>0}
+  eMode();
+  const warn=[],cu=String(r.currency||'EUR').toUpperCase();if(cu!=='EUR'){if([...$('eCur').options].some(o=>o.value===cu)){$('eCur').value=cu;$('eCur').classList.add('ocr');eMode();warn.push('Счёт в '+esc(cu)+' — укажите курс ЕЦБ на дату счёта.')}else warn.push('Счёт в валюте '+esc(cu)+' — пересчитайте сумму в евро вручную.')}
+  if(o==='es'&&r.buyer_nif_on_invoice===false)warn.push('На счёте нет вашего NIF — НДС по такому чеку к вычету не принимается.');
+  if(o==='es'&&base&&tot&&Math.abs(base*(1+rate/100)-tot)>0.05)warn.push('Сумма с НДС на счёте '+money(tot)+' не сходится с расчётом — проверьте.');
+  if(r.notes)warn.push(esc(String(r.notes).slice(0,300)));
+  $('eOcrSt').innerHTML='<b>Поля заполнены по фото</b> (подсвечены) — проверьте их перед сохранением.'+(warn.length?'<br>'+warn.join('<br>'):'')}
+$('eOcr').addEventListener('click',recognise);
+$('aOcrExp').addEventListener('click',()=>{eFill(null);AUTO=true;$('eFile').click()});
+['eDate','eCat','eOrig','eSup','eNif','eNum','eDesc','eBase','eVat'].forEach(id=>$(id).addEventListener('input',()=>$(id).classList.remove('ocr')));
+async function initOcr(){try{let s=null;if(IN_CLAUDE)s=await claude.use('sample');else s=apiSample();if(!s){SAMPLE=null;$('aOcrExp').hidden=true;$('eOcrBox').hidden=true;return}const l=await s.limits().catch(()=>null);if(!l||!l.images)return;SAMPLE=s;SLIM=l;$('aOcrExp').hidden=false;$('eOcrBox').hidden=false}catch(e){}}
+initOcr();
+
+/* fixed assets */
+function fSum(){const a={date:$('xDate').value,cost:$('xCost').value,cat:$('xCat').value};const k=FXK[a.cat][2];$('xSum').textContent=num(a.cost)?(k>=100?'Весь расход — в дату покупки.':`В расходы ${money(num(a.cost)*k/100)} в год, примерно ${Math.ceil(100/k)} лет.`)+(num($('xVat').value)?' НДС '+money(num(a.cost)*num($('xVat').value)/100)+' — к вычету в 303.':''):''}
+['xCost','xCat','xVat','xDate'].forEach(id=>{$(id).addEventListener('input',fSum);$(id).addEventListener('change',fSum)});
+function fFill(a){FEDIT=a?a.id:null;$('xName').value=a?a.name:'';$('xDate').value=a?a.date:today();$('xCat').value=a?a.cat:'it';$('xCost').value=a?String(a.cost).replace('.',','):'';$('xVat').value=a?String(a.vat):'21';$('xSup').value=a?a.sup||'':'';$('xEnd').value=a?a.end||'':'';$('xDel').hidden=!a;$('fxForm').hidden=false;fSum()}
+$('aAddFx').addEventListener('click',()=>fFill(null));
+$('xCancel').addEventListener('click',()=>{$('fxForm').hidden=true;FEDIT=null});
+$('aFx').addEventListener('click',e=>{const r=e.target.closest('[data-f]');if(!r)return;const a=fixed.find(z=>z.id===r.dataset.f);if(a)fFill(a)});
+$('fxForm').addEventListener('submit',async e=>{e.preventDefault();
+  const a={id:FEDIT||'f'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),name:$('xName').value.trim(),date:$('xDate').value||today(),cat:$('xCat').value,cost:num($('xCost').value),vat:+$('xVat').value,sup:$('xSup').value.trim(),end:$('xEnd').value||'',saved:Date.now()};
+  if(!a.cost||!a.name){flash('Укажите название и цену',1);return}
+  fixed=fixed.filter(z=>z.id!==a.id).concat(a);lsPut({fixed});$('fxForm').hidden=true;FEDIT=null;renderAcc();flash('Сохранено');await putDoc('fixed',a)});
+$('xDel').addEventListener('click',async()=>{const id=FEDIT;if(!id)return;if($('xDel').dataset.c!=='1'){$('xDel').dataset.c='1';$('xDel').textContent='Точно удалить?';setTimeout(()=>{$('xDel').dataset.c='';$('xDel').textContent='Удалить'},4000);return}
+  fixed=fixed.filter(z=>z.id!==id);lsPut({fixed});$('fxForm').hidden=true;FEDIT=null;renderAcc();await delDoc('fixed',id)});
+/* chain check */
+$('aChain').addEventListener('click',async()=>{const l=hist.filter(h=>h.hash).sort((a,b)=>(a.issuedAt||0)-(b.issuedAt||0));let bad=[],prev='';
+  for(const h of l){const ok=(await sha(chainStr(h)))===h.hash&&(h.prevHash||'')===prev;if(!ok)bad.push(h.num);prev=h.hash}
+  $('aChk').insertAdjacentHTML('beforeend',`<p class="hint">${!l.length?'Подписанных счетов пока нет — цепочка начнётся со следующего выставленного счёта.':bad.length?`<span class="over">Нарушена цепочка у счетов: ${bad.map(esc).join(', ')}. Их меняли после выставления.</span>`:`<span class="ok">Цепочка из ${l.length} счетов цела.</span>`}</p>`)});
+/* CSV books for the gestor */
+const cn=v=>(Math.round(v*100)/100).toFixed(2).replace('.',','),cq=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
+const csv=(rows,name)=>outFile(new Blob(['\ufeff'+rows.map(r=>r.map(cq).join(';')).join('\r\n')],{type:'text/csv'}),name,'text/csv');
+const perF=()=>AQ?AY+'-T'+AQ:String(AY);
+const aErr=e=>flash(e&&e.code==='declined'?'Скачивание отменено':'Не получилось: '+(e&&(e.message||e.code)||e),1);
+const serie=n=>{const m=String(n).match(/^(R?)\d+(.*)$/);return m?(m[1]||'')+m[2].replace(/^-/,''):''};
+function rowsI(){const s=sums(qRange(AY,AQ));const rows=[['Fecha expedición','Fecha operación','Serie','Número','NIF destinatario','País','Destinatario','Régimen / clave','Base imponible','Tipo IVA %','Cuota IVA','Total factura','Factura rectificada','Estado','Fecha de cobro','Huella SHA-256']];
+  [...s.inv].sort((a,b)=>a.date.localeCompare(b.date)||String(a.num).localeCompare(String(b.num))).forEach(h=>{const t=recT(h),b=h.buyer||{};rows.push([fd(h.date),fd(h.odate||h.date),serie(h.num),h.num,b.vat,b.country,b.name,REG_ES[t.reg],cn(t.reg==='rebu'?t.margin-t.vat:t.base),t.reg==='gen'||t.reg==='rebu'?21:0,cn(t.vat),cn(t.total),h.rect?h.rect.num:'',h.paid?'Cobrada':'Pendiente',h.paid?fd(h.pdate):'',h.hash||''])});
+  return rows}
+const rowsIN=()=>'Libro_facturas_expedidas_'+perF()+'.csv';
+$('aCsvI').addEventListener('click',async()=>{try{await csv(rowsI(),rowsIN());flash('Готово')}catch(e){aErr(e)}});
+function rowsE(){const s=sums(qRange(AY,AQ));const rows=[['Nº orden','Fecha factura','Nº factura proveedor','NIF proveedor','Proveedor','Tipo de operación','Concepto','Categoría','Base imponible','Tipo IVA %','Cuota IVA','Cuota deducible','Total','Gasto deducible IRPF','Justificante','Divisa','Importe en divisa','Tipo de cambio']];
+  [...s.ex].sort((a,b)=>a.date.localeCompare(b.date)).forEach((x,i)=>{const t=eT(x);rows.push([i+1,fd(x.date),x.num,x.nif,x.sup,ORIG[t.o],x.desc,CAT_ES[x.cat]||x.cat,cn(t.base),t.o==='es'||t.o==='eu'?x.vat:0,cn(t.o==='eu'?t.aic:t.vat),cn(t.ded),cn(t.total),cn(t.cost),docsOf(x).length?'Sí ('+docsOf(x).length+')':'No',x.cur||'EUR',x.cur&&x.cur!=='EUR'?cn(x.amt):'',x.fx?String(x.fx).replace('.',','):''])});
+  return rows}
+const rowsEN=()=>'Libro_facturas_recibidas_'+perF()+'.csv';
+$('aCsvE').addEventListener('click',async()=>{try{await csv(rowsE(),rowsEN());flash('Готово')}catch(e){aErr(e)}});
+function rowsF(){const r=qRange(AY,AQ),rows=[['Fecha alta','Descripción','Proveedor','Valor adquisición','Cuota IVA','Coeficiente %','Amortización del periodo','Amortización acumulada','Valor pendiente','Fecha baja']];
+  fixed.filter(a=>a.date<=r[1]).forEach(a=>{const acc=amAcc(a,r[1]);rows.push([fd(a.date),a.name,a.sup,cn(num(a.cost)),cn(num(a.cost)*num(a.vat)/100),FXK[a.cat][2],cn(amIn(a,r)),cn(acc),cn(num(a.cost)-acc),fd(a.end)])});
+  return rows}
+const rowsFN=()=>'Libro_bienes_inversion_'+perF()+'.csv';
+$('aCsvF').addEventListener('click',async()=>{try{await csv(rowsF(),rowsFN());flash('Готово')}catch(e){aErr(e)}});
+function rowsS(){const s=sums(qRange(AY,AQ)),rows=[['Concepto','Importe']];
+  rows.push(['Periodo',AQ?AQ+'T '+AY:String(AY)],['Ingresos (base)',cn(s.inc)],['Gastos deducibles',cn(s.exp)],['Amortizaciones',cn(s.am)],['Rendimiento neto previo',cn(s.inc-s.exp-s.am)],
+   ['303 · 01 Base 21 %',cn(s.b01)],['303 · 03 Cuota 21 %',cn(s.c03)],['  de ellas REBU: base / cuota',cn(s.rb)+' / '+cn(s.rc)],['303 · 10 Adq. intracomunitarias base',cn(s.b10)],['303 · 11 Adq. intracomunitarias cuota',cn(s.c11)],
+   ['303 · 28 Base deducible corrientes',cn(s.b28)],['303 · 29 Cuota deducible corrientes',cn(s.c29)],['303 · 30 Base bienes inversión',cn(s.b30)],['303 · 31 Cuota bienes inversión',cn(s.c31)],['303 · 36 Base adq. intracomunitarias',cn(s.b10)],['303 · 37 Cuota adq. intracomunitarias',cn(s.c11)],
+   ['303 · 59 Entregas intracomunitarias',cn(s.c59)],['303 · 60 Exportaciones',cn(s.c60)],['303 · Resultado (estimado)',cn(s.r303)]);
+  if(AQ){const m=m130(AY,AQ);rows.push(['130 · 01 Ingresos acumulados',cn(m.I)],['130 · 02 Gastos acumulados',cn(m.G+m.dj)],['130 · 03 Rendimiento',cn(m.R)],['130 · 04 20 %',cn(m.c04)],['130 · 05 Pagos anteriores',cn(m.c05)],['130 · 07 Resultado (estimado)',cn(m.c07)])}
+  Object.values(s.e349).forEach(c=>rows.push(['349 · E · '+c.v+' · '+(c.n||''),cn(c.b)]));Object.values(s.a349).forEach(c=>rows.push(['349 · A · '+c.v+' · '+(c.n||''),cn(c.b)]));
+  return rows}
+const rowsSN=()=>'Resumen_impuestos_'+perF()+'.csv';
+$('aCsvS').addEventListener('click',async()=>{try{await csv(rowsS(),rowsSN());flash('Готово')}catch(e){aErr(e)}});
+
+/* ZIP archive for the gestor: books, issued invoice PDFs, scans of received invoices */
+let JSZ=null;function loadScript(u){return new Promise((r,j)=>{const t=document.createElement('script');t.src=u;t.onload=r;t.onerror=()=>j(new Error('не загрузился '+u));document.head.appendChild(t)})}
+async function jszip(){if(window.JSZip)return window.JSZip;await loadScript('jszip.min.js');return window.JSZip}
+const fname=v=>String(v||'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/[^\w.-]+/g,'_').replace(/_+/g,'_').slice(0,50);
+async function invoicePdf(rec){const keep=S,kq=QR;try{const b0=blank(),c=JSON.parse(JSON.stringify(rec));S={...b0,...c,buyer:{...b0.buyer,...(c.buyer||{})}};S.issued=isIssued(rec);return await makePdf()}finally{S=keep;QR=kq}}
+$('aZip').addEventListener('click',async()=>{const btn=$('aZip');btn.disabled=true;
+  try{const Z=await jszip(),z=new Z(),per=perF(),r=qRange(AY,AQ),s=sums(r);const txt=rows=>'\ufeff'+rows.map(x=>x.map(cq).join(';')).join('\r\n');
+    z.file(fname(rowsIN())  ,txt(rowsI()));z.file(fname(rowsEN()),txt(rowsE()));z.file(fname(rowsFN()),txt(rowsF()));z.file(fname(rowsSN()),txt(rowsS()));
+    const inv=[...s.inv].sort((a,b)=>a.date.localeCompare(b.date));let i=0,miss=0;
+    for(const h of inv){i++;flash(`Счета в PDF: ${i} из ${inv.length}…`);try{z.file('Facturas_emitidas/Factura_'+fname(h.num)+'.pdf',await invoicePdf(h))}catch(e){miss++}}
+    render();let k=0;const ex=[...s.ex].sort((a,b)=>a.date.localeCompare(b.date));
+    for(const x of ex){const ds=docsOf(x);for(let j=0;j<ds.length;j++){k++;flash('Документы расходов: '+k+'…');try{const b=await blobOf(ds[j]);const ext=b.type==='application/pdf'||ds[j].type==='application/pdf'?'pdf':'jpg';z.file(`Justificantes_gastos/${x.date}_${fname(x.sup||x.cat)}_${fname(x.num)||x.id}${ds.length>1?'_p'+(j+1):''}.${ext}`,b)}catch(e){miss++}}}
+    const noDoc=ex.filter(x=>!docsOf(x).length).map(x=>fd(x.date)+' '+(x.sup||'')+' '+money(eT(x).total));
+    z.file('LEEME.txt',`Contabilidad ${seller.name} (NIF ${seller.nif})\r\nPeriodo: ${AQ?AQ+'T '+AY:AY} (${fd(r[0])} - ${fd(r[1])})\r\nFacturas emitidas: ${inv.length}\r\nGastos: ${ex.length}\r\n${noDoc.length?'Gastos sin justificante adjunto:\r\n'+noDoc.join('\r\n')+'\r\n':''}Generado el ${fd(today())}. Importes del 303/130 estimados: revisar antes de presentar.\r\n`);
+    flash('Собираю архив…');const blob=await z.generateAsync({type:'blob',compression:'DEFLATE'});
+    const x=await outFile(blob,'Contabilidad_'+per+'.zip','application/zip');flash(x==='cancel'?'Отменено':'Архив готов'+(miss?` · не удалось добавить файлов: ${miss}`:''),!!miss)}
+  catch(e){flash(e&&e.message==='lib'?'Модули PDF не загрузились — обновите страницу':'Не получилось: '+(e&&(e.message||e.code)||e),1)}
+  finally{btn.disabled=false}});
+
+/* backup */
+$('bkOut').addEventListener('click',async()=>{try{const scans={};for(const x of exps)for(const dd of docsOf(x)){if(dd.k==='i'){const b=await IDB.get(dd.id).catch(()=>null);if(b)scans[dd.id]=await b2d(b)}else if(dd.k==='d'){const u=await docUrl(dd);if(u)scans[dd.id]=u}}
+  const d={app:'facturas-app',v:3,exported:new Date().toISOString(),seller,cfg,hist,exps,fixed,scans};
+  await outFile(new Blob([JSON.stringify(d,null,1)],{type:'application/json'}),'Copia_contabilidad_'+today()+'.json','application/json');flash('Копия сохранена')}catch(e){aErr(e)}});
+$('bkIn').addEventListener('change',async e=>{const f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;
+  try{const d=JSON.parse(await f.text());if(!d||!['facturas-app','facturas-valeriia'].includes(d.app))throw new Error('это не копия этого приложения');
+    const mh=new Map(hist.map(h=>[h.num,h]));(d.hist||[]).forEach(h=>{if(h&&h.num&&!(mh.get(h.num)&&isIssued(mh.get(h.num))&&!isIssued(h)))mh.set(h.num,h)});hist=[...mh.values()];
+    const me=new Map(exps.map(x=>[x.id,x]));(d.exps||[]).forEach(x=>x&&x.id&&me.set(x.id,x));exps=[...me.values()];
+    const mf=new Map(fixed.map(x=>[x.id,x]));(d.fixed||[]).forEach(x=>x&&x.id&&mf.set(x.id,x));fixed=[...mf.values()];
+    if(d.scans)for(const [id,u] of Object.entries(d.scans)){try{const [h,b64]=String(u).split(',');const bin=atob(b64),a=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)a[i]=bin.charCodeAt(i);const b=new Blob([a],{type:(h.match(/data:([^;]+)/)||[,'image/jpeg'])[1]});
+      if(id[0]==='i')await IDB.put(id,b);else if(store)await store.collection('scans').doc(id).set({id,type:b.type,data:u});else{const o=lsGet().scans||{};o[id]=u;lsPut({scans:o})}}catch(e){}}
+    if(d.cfg)cfg={...d.cfg,...cfg};if(d.seller&&!ls.seller)seller={...SELLER0,...d.seller};
+    lsPut({hist,exps,fixed,cfg,seller});flash('Восстанавливаю…');
+    for(const h of d.hist||[])await saveRec(mh.get(h.num));for(const x of d.exps||[])await putDoc('expenses',x);for(const x of d.fixed||[])await putDoc('fixed',x);await saveSeller();
+    renderHist();renderAcc();flash('Восстановлено: счетов '+(d.hist||[]).length+', расходов '+(d.exps||[]).length)}catch(err){flash('Не удалось прочитать файл: '+(err&&err.message||err),1)}});
+
+/* ---------- start ---------- */
+let ls={};
+function loadLocal(){ls=lsGet();if(ls.seller)seller={...SELLER0,...ls.seller};if(Array.isArray(ls.hist))hist=ls.hist;if(Array.isArray(ls.exps))exps=ls.exps;if(Array.isArray(ls.fixed))fixed=ls.fixed;if(ls.cfg)cfg={...cfg,...ls.cfg};if(Array.isArray(ls.claims))CLAIMS=ls.claims;if(ROLE==='admin')addSeed()}
+function bootUI(){S=blank();suggestNum();fillSeller();fillForm();renderHist();render()}
+if(SUPA_ON){bootUI();authStart()}else{loadLocal();bootUI();initStore()}
+$('logout').addEventListener('click',()=>$('aOut').click());
+
+/* install as a desktop app from the Claude desktop app (same data as here) */
+(async()=>{try{if(!IN_CLAUDE)return;const d=await claude.use('desktop');if(!d||!d.install)return;const b=$('instBtn'),st=await d.install.state();
+  if(st==='available'){b.hidden=false;b.onclick=async()=>{b.disabled=true;try{await d.install.request();flash('Приложение установлено — его можно открыть из Dock или Launchpad')}catch(e){flash('Не удалось установить: '+(e&&(e.message||e.code)||e),1)}finally{b.disabled=false}}}
+  else if(st==='installed'&&d.install.open){b.hidden=false;b.textContent='Открыть как приложение';b.onclick=()=>d.install.open()}}catch(e){}})();
+
+if(!IN_CLAUDE){$('apiBox').hidden=false;$('apiKey').value=lsGet().apiKey||'';$('apiSave').addEventListener('click',()=>{lsPut({apiKey:$('apiKey').value.trim()});initOcr();flash($('apiKey').value.trim()?'Ключ сохранён в этом браузере':'Ключ удалён')})}
+function firstRun(){$('firstRun').hidden=ROLE!=='admin'||!!(seller.name&&seller.nif)}
+$('frGo').addEventListener('click',()=>{$('sellerBox').open=true;$('sellerBox').scrollIntoView({block:'start'});$('sName').focus()});
+['sName','sNif'].forEach(id=>$(id).addEventListener('input',firstRun));firstRun();
+(async()=>{try{if(window.claude&&claude.use)ASSETS=await claude.use('assets')}catch(e){ASSETS=null}})();
+}
+</script>
+
+<style>
+#netBadge{position:fixed;left:50%;transform:translateX(-50%);top:max(8px,env(safe-area-inset-top));z-index:30;background:#5a4300;color:#fff;font:600 13px/1 Inter,system-ui,sans-serif;padding:8px 12px;border-radius:99px;box-shadow:0 4px 14px rgba(0,0,0,.2)}
+#updBar{position:fixed;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:30;background:var(--ink);color:var(--bg);border-radius:12px;padding:12px 14px;display:flex;gap:10px;align-items:center;justify-content:space-between;font-size:14px}
+#updBar button{background:var(--acc);color:var(--accInk);border:0;border-radius:8px;padding:8px 12px;font:inherit;font-weight:600;cursor:pointer}
+</style>
+<div id="netBadge" hidden role="status">Нет интернета — работаю автономно</div>
+<div id="updBar" hidden role="status"><span>Есть новая версия приложения</span><button id="updBtn">Обновить</button></div>
+<script>
+{/* online app with an offline copy: service worker, connection badge, install, storage */
+ const $=id=>document.getElementById(id);
+ const net=()=>{$('netBadge').hidden=navigator.onLine};addEventListener('online',net);addEventListener('offline',net);net();
+ if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){
+  navigator.serviceWorker.register('sw.js').then(reg=>{
+   const ask=w=>{$('updBar').hidden=false;$('updBtn').onclick=()=>{w.postMessage('skipWaiting')}};
+   if(reg.waiting&&navigator.serviceWorker.controller)ask(reg.waiting);
+   reg.addEventListener('updatefound',()=>{const w=reg.installing;w&&w.addEventListener('statechange',()=>{if(w.state==='installed'&&navigator.serviceWorker.controller)ask(w)})});
+   setInterval(()=>reg.update().catch(()=>{}),36e5)}).catch(()=>{});
+  let reloaded=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!reloaded){reloaded=true;location.reload()}})}
+ if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
+ /* install button: Chrome/Edge prompt; Safari gets instructions */
+ const ib=$('instBtn');let evt=null;const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+ addEventListener('beforeinstallprompt',e=>{e.preventDefault();evt=e;if(ib&&!standalone){ib.hidden=false;ib.textContent='⬇ Установить приложение'}});
+ if(ib&&!standalone&&/Safari/.test(navigator.userAgent)&&!/Chrome|Chromium|Edg/.test(navigator.userAgent)){ib.hidden=false;ib.textContent='⬇ Установить приложение'}
+ ib&&ib.addEventListener('click',async()=>{if(evt){evt.prompt();await evt.userChoice.catch(()=>{});evt=null;ib.hidden=true;return}
+  const msg=document.getElementById('msg');if(msg)msg.textContent=/iPhone|iPad/.test(navigator.userAgent)?'Нажмите «Поделиться» → «На экран Домой»':'В Safari: меню «Файл» → «Добавить в Dock»'},true);
+}
+</script>
+</body>
+</html>
