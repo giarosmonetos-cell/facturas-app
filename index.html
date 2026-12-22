@@ -14,6 +14,7 @@
 <meta name="claude:search" content="Программа для выставления испанских счетов (factura) с переводом и SEPA QR-кодом для оплаты, с бухгалтерским учётом для autónomo. Слева форма счёта, справа живой предпросмотр листа A4; вкладки истории, учёта, склада лотов, прибыли по заказам и налоговых моделей 303, 130, 349. Похоже на небольшой сервис онлайн-бухгалтерии в тёмных тонах с бирюзовыми акцентами.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script type="application/json" id="claude-artifacts-manifest">{"permissions": ["full-access"]}</script>
 <style>
 /* VOICE: calm bookkeeping tool, the invoice itself is the hero.
    IDEA: a stack of printed A4 invoices beside an order form.
@@ -414,7 +415,8 @@ input:focus-visible,select:focus-visible,button:focus-visible,textarea:focus-vis
   </section>
   <section data-p="ex" hidden>
     <div class="card" id="puStock" hidden><h2><span id="puH">Склад</span> <button class="link" id="puSell" type="button">Списать проданное</button></h2><div id="aPuSum"></div><div id="aLots"></div></div>
-    <div class="card"><h2><span id="exH">Расходы за период</span> <span style="display:flex;gap:14px"><button class="link" id="aOcrExp" hidden>По фото</button><button class="link" id="aAddExp">+ Добавить</button></span></h2>
+    <div class="card" id="scanIn" hidden><h2>Новые сканы из папки сканера</h2><div id="scanList"></div></div>
+    <div class="card"><h2><span id="exH">Расходы за период</span> <span style="display:flex;gap:14px"><button class="link" id="aScanExp">Сканировать</button><button class="link" id="aOcrExp" hidden>По фото</button><button class="link" id="aAddExp">+ Добавить</button></span></h2>
       <form id="expForm" class="af" hidden>
         <div class="row"><label>Дата счёта<input id="eDate" type="date" required></label><label>Категория<select id="eCat"></select></label></div>
         <label>У кого куплено<select id="eOrig"><option value="es">Испанская фирма или autónomo (factura с НДС)</option><option value="eu">Фирма из другой страны ЕС (без НДС, по VAT-номеру)</option><option value="rebu">Дилер по режиму REBU (НДС внутри цены)</option><option value="priv">Частное лицо или без НДС</option></select></label>
@@ -427,8 +429,8 @@ input:focus-visible,select:focus-visible,button:focus-visible,textarea:focus-vis
         <label class="ck" id="eDedL"><input type="checkbox" id="eDed" checked> НДС можно принять к вычету (есть полная factura на мой NIF)</label>
         <div class="att">
           <div class="atH">Оригинал счёта (скан, фото или PDF)</div>
-          <div class="atl" id="eAtt"></div>
-          <div class="atB"><label class="btn sm">Сфотографировать<input id="eCam" type="file" accept="image/*" capture="environment" hidden></label><label class="btn sm">Скан, фото или PDF<input id="eFile" type="file" accept="image/*,application/pdf" multiple hidden></label></div>
+          <div class="atl" id="eAtt"></div><div id="eAttV" style="display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px"></div>
+          <div class="atB"><button class="btn sm pri" type="button" id="eScan">Сканер</button><label class="btn sm">Сфотографировать<input id="eCam" type="file" accept="image/*" capture="environment" hidden></label><label class="btn sm">Скан, фото или PDF<input id="eFile" type="file" accept="image/*,application/pdf" multiple hidden></label></div>
           <div id="eOcrBox" hidden style="margin:4px 0 8px"><button type="button" class="btn sm pri" id="eOcr">Распознать и заполнить</button><p class="hint" id="eOcrSt" hidden aria-live="polite"></p></div>
           <label class="ck" style="font-size:14px"><input type="checkbox" id="eEnh" checked> Обработать фото как скан: ч/б и чёткий текст</label>
           <p class="hint" id="eDoc">Можно приложить несколько страниц. Храните оригиналы 4 года — этого требует Hacienda.</p>
@@ -484,6 +486,11 @@ input:focus-visible,select:focus-visible,button:focus-visible,textarea:focus-vis
         <div class="row" id="cStockRow"><label>Остаток товара на 1 января, €<input id="cEi" inputmode="decimal" placeholder="0,00"></label><label>Остаток товара на 31 декабря, €<input id="cEf" inputmode="decimal" placeholder="0,00"></label></div>
         <p class="hint" id="cStockHint">Остатки — по цене покупки, для выбранного года. Нужны для годового расчёта: непроданный товар не уменьшает прибыль.</p>
       </div>
+      <div class="card" id="scanBox" hidden><h2>Сканер на компьютере</h2>
+        <p class="hint" style="margin:0 0 10px">Настройте сканер (или программу сканирования на компьютере) сохранять сканы в одну папку. Приложение каждые 15 секунд проверяет её и показывает новые сканы в «Расходах» и «Закупках»: одно нажатие — и скан приложен к новому расходу и распознан.</p>
+        <label id="scDirL">Папка для сканов<input id="scDir" placeholder="~/Documents/Сканы"></label>
+        <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sm pri" type="button" id="scPick" hidden>Выбрать папку сканера</button><button class="btn sm" type="button" id="scSave">Проверить папку</button><button class="btn sm" type="button" id="scMk">Создать папку</button><button class="btn sm" type="button" id="scIC">Открыть «Захват изображений»</button></div>
+        <p class="hint" id="scSt"></p></div>
       <div class="card" id="usersBox" hidden><h2>Пользователи и роли</h2>
         <p class="hint" style="margin:0 0 10px"><b>Бухгалтер</b> видит все счета и расходы, вносит расходы, отмечает оплаты и выгружает отчёты, но не выставляет счета и не меняет реквизиты. <b>Клиент</b> видит только свои счета: PDF, оплата по QR, «Я оплатил».</p>
         <div id="uList"></div>
@@ -562,6 +569,11 @@ label>input,label>select,label>textarea{background:var(--soft);border-color:var(
 .ccard,.authCard{border:0;box-shadow:0 1px 0 var(--line),0 10px 30px -18px rgba(0,0,0,.6)}
 .authCard h1{font-weight:800;font-size:36px}
 .orR.tot{border-top-color:var(--ink)}
+.scG{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:10px}.scG:empty{display:none}
+.scP{position:relative;background:var(--soft);border-radius:12px;overflow:hidden;aspect-ratio:3/4}.scP img{width:100%;height:100%;object-fit:cover;display:block}
+.scP>span{position:absolute;left:6px;top:6px;background:rgba(0,0,0,.7);color:#fff;font-size:12px;font-weight:700;border-radius:6px;padding:1px 7px}
+.scP>div{position:absolute;right:6px;top:6px;display:flex;gap:4px}.scP button{width:30px;height:30px;border-radius:50%;border:0;background:rgba(0,0,0,.7);color:#fff;font-size:16px;cursor:pointer}
+.scA{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}.chk{display:flex;gap:8px;align-items:center;color:var(--ink);font-size:15px;margin:8px 0 0}.chk input{width:20px;height:20px;accent-color:var(--acc)}
 .wrap,#vAcc,#vHist,#vClient{padding-top:22px!important}
 a{color:var(--acc)}
 </style>
@@ -1300,6 +1312,63 @@ function orderSheet(numv){const h=hist.find(q=>q.num===numv);if(!h)return;const 
   $('orOpen').onclick=()=>{sheetClose();const r=hist.find(q=>q.num===numv);if(r){openRec(r)}};
   $('orOff').onclick=()=>{sheetClose();pickLots({mode:'off',num:numv})}}
 
+/* ---------- document scanner: camera pages → one PDF; scanner folder in the desktop app ---------- */
+let SCP=[];
+function scanDoc(){SCP.forEach(p=>URL.revokeObjectURL(p.u));SCP=[];
+  sheet('Сканер документов',`<p class="hint" style="margin:0 0 12px">Снимайте страницы по одной на ровном светлом фоне — приложение выровняет яркость и соберёт их в один PDF. Можно добавить и готовые снимки.</p>
+    <div class="scG" id="scG"></div>
+    <div class="scA"><label class="btn pri">Снять страницу<input id="scCam" type="file" accept="image/*" capture="environment" hidden></label><label class="btn">Из файлов<input id="scFile" type="file" accept="image/*" multiple hidden></label></div>
+    <label class="chk" style="margin-top:12px"><input type="checkbox" id="scEnh" checked> Чёрно-белый скан (чётче текст)</label>
+    ${SAMPLE?'<label class="chk"><input type="checkbox" id="scOcr" checked> Сразу распознать и заполнить расход</label>':''}`,
+    `<span class="pkSum" id="scSum">Страниц пока нет</span><button class="btn" type="button" id="scX">Отмена</button><button class="btn pri" type="button" id="scGo" disabled>Приложить</button>`);
+  const draw=()=>{$('scG').innerHTML=SCP.map((p,i)=>`<div class="scP"><img src="${p.u}" alt="Страница ${i+1}"><span>${i+1}</span><div>${i?`<button type="button" data-l="${i}" aria-label="Переместить левее">←</button>`:''}<button type="button" data-d="${i}" aria-label="Удалить страницу">×</button></div></div>`).join('');
+    $('scSum').textContent=SCP.length?`Страниц: ${SCP.length} — будет один PDF`:'Страниц пока нет';$('scGo').disabled=!SCP.length};
+  const add=async fs=>{for(const f of fs){try{const b=await prepImg(f,$('scEnh').checked,2000,.85);SCP.push({b,u:URL.createObjectURL(b)});draw()}catch(e){flash('Не удалось прочитать снимок',1)}}};
+  $('scCam').addEventListener('change',e=>{const f=[...e.target.files];e.target.value='';add(f)});
+  $('scFile').addEventListener('change',e=>{const f=[...e.target.files];e.target.value='';add(f)});
+  $('scG').addEventListener('click',e=>{const d=e.target.closest('[data-d]'),l=e.target.closest('[data-l]');if(d){const p=SCP.splice(+d.dataset.d,1)[0];URL.revokeObjectURL(p.u);draw()}if(l){const i=+l.dataset.l;[SCP[i-1],SCP[i]]=[SCP[i],SCP[i-1]];draw()}});
+  $('scX').addEventListener('click',sheetClose);
+  $('scGo').addEventListener('click',async()=>{const ocr=$('scOcr')&&$('scOcr').checked,pages=SCP.slice();$('scGo').disabled=true;$('scSum').textContent='Собираю PDF…';
+    let files=[];try{files=[await pagesToPdf(pages)]}catch(e){files=pages.map((p,i)=>new File([p.b],'scan-'+(i+1)+'.jpg',{type:'image/jpeg'}))}
+    sheetClose();if(ocr)AUTO=true;await addFiles(files,false)});
+}
+async function pagesToPdf(pages){if(!window.jspdf)throw new Error('lib');const {jsPDF}=window.jspdf;let doc=null;
+  for(const p of pages){const d=await b2d(p.b),{im,u}=await loadImg(p.b);URL.revokeObjectURL(u);const W=210,H=297,k=Math.min(W/im.naturalWidth,H/im.naturalHeight),w=im.naturalWidth*k,h=im.naturalHeight*k;
+    if(!doc)doc=new jsPDF({unit:'mm',format:'a4',compress:true});else doc.addPage();doc.addImage(d,'JPEG',(W-w)/2,(H-h)/2,w,h)}
+  return new File([doc.output('blob')],'scan-'+today()+'.pdf',{type:'application/pdf'})}
+/* scanner folder: the installed desktop app picks up what the scanner saves */
+let DK=null,SCANQ=[];const SKEY='facturas-scan-folder',SDONE='facturas-scan-done';
+const scDone=()=>{try{return new Set(JSON.parse(localStorage.getItem(SDONE)||'[]'))}catch(e){return new Set()}};
+const scMark=k=>{const s=scDone();s.add(k);try{localStorage.setItem(SDONE,JSON.stringify([...s].slice(-500)))}catch(e){}};
+const scDirName=()=>WDIR?WDIR.name:'';
+const scDir=()=>{try{return localStorage.getItem(SKEY)||'~/Documents/Сканы'}catch(e){return'~/Documents/Сканы'}};
+let WDIR=null;const WEBFS=!IN_CLAUDE&&typeof window.showDirectoryPicker==='function';
+async function scanPollWeb(){if(!WDIR){$('scSt').textContent='Папка не выбрана — нажмите «Выбрать папку сканера».';return}
+  try{const perm=await WDIR.queryPermission({mode:'read'});if(perm!=='granted'){$('scSt').textContent=`Папка «${WDIR.name}» выбрана. Нажмите «Проверить папку», чтобы браузер снова разрешил её читать.`;SCANQ=[];drawScanQ();return}
+    const done=scDone(),list=[];for await(const [name,h] of WDIR.entries()){if(h.kind!=='file'||!/\.(pdf|jpe?g|png|tiff?)$/i.test(name))continue;const f=await h.getFile(),k='web|'+WDIR.name+'/'+name+'|'+f.lastModified;if(!done.has(k))list.push({name,k,t:f.lastModified,size:f.size,h})}
+    SCANQ=list.sort((a,b)=>b.t-a.t);$('scSt').textContent=`Слежу за папкой «${WDIR.name}» · новых сканов: ${SCANQ.length}`}
+  catch(err){$('scSt').textContent='Нет доступа к папке: '+(err.message||err);SCANQ=[]}
+  drawScanQ()}
+async function scanPoll(){if(WEBFS&&!DK)return scanPollWeb();if(!DK)return;const dir=scDir();let list=[];
+  try{if(!await DK.fs.exists(dir)){SCANQ=[];$('scSt').textContent='Папки пока нет — нажмите «Создать папку».';drawScanQ();return}
+    const ents=await DK.fs.readdir(dir),done=scDone();
+    for(const e of ents){if(!e.isFile||!/\.(pdf|jpe?g|png|heic|tiff?)$/i.test(e.name))continue;const p=dir.replace(/\/$/,'')+'/'+e.name,st=await DK.fs.stat(p),k=p+'|'+st.mtimeMs;if(!done.has(k))list.push({name:e.name,p,k,t:st.mtimeMs,size:st.size})}
+    SCANQ=list.sort((a,b)=>b.t-a.t);$('scSt').textContent=`Слежу за папкой ${dir} · новых сканов: ${SCANQ.length}`}
+  catch(err){$('scSt').textContent='Нет доступа к папке: '+(err.message||err);SCANQ=[]}
+  drawScanQ()}
+function drawScanQ(){const b=$('scanIn');if(!b)return;b.hidden=!(DK||WDIR)||!SCANQ.length||!(ASUB==='ex'||ASUB==='pu');
+  $('scanList').innerHTML=SCANQ.slice(0,20).map((s,i)=>`<div class="ln"><span><b>${esc(s.name)}</b><br><span class="m">${new Date(s.t).toLocaleString('ru-RU')} · ${Math.max(1,Math.round(s.size/1024))} КБ</span></span><span style="display:flex;gap:12px;align-items:center"><button class="link" data-sci="${i}">Создать расход</button><button class="link" data-scs="${i}" style="color:var(--mute)">Скрыть</button></span></div>`).join('')}
+async function scanTake(s){try{const pdf=/\.pdf$/i.test(s.name);let f;if(s.h){const g=await s.h.getFile();f=new File([g],s.name,{type:pdf?'application/pdf':g.type||'image/jpeg'})}else{const bytes=await DK.fs.readFile(s.p);f=new File([bytes],s.name,{type:pdf?'application/pdf':/\.png$/i.test(s.name)?'image/png':'image/jpeg'})}
+    eFill(null);$('eCat').value=ASUB==='pu'?'goods':'other';eMode();if(SAMPLE)AUTO=true;await addFiles([f],$('eEnh').checked);scMark(s.k);SCANQ=SCANQ.filter(q=>q!==s);drawScanQ()}
+  catch(err){flash('Не удалось открыть скан: '+(err.message||err),1)}}
+(async()=>{if(IN_CLAUDE||ROLE==='client')return;const box=$('scanBox');box.hidden=false;$('scDirL').hidden=true;$('scMk').hidden=true;$('scIC').hidden=true;
+  if(!WEBFS){$('scSave').hidden=true;$('scPick').hidden=true;$('scSt').textContent='Этот браузер не даёт сайтам следить за папкой (Safari и iPhone). Откройте сайт в Chrome или Edge на компьютере — или пользуйтесь кнопкой «Сканировать» в расходах.';return}
+  $('scPick').hidden=false;try{WDIR=await IDB.get('scanDir')||null}catch(e){}
+  if(WDIR){scanPoll();setInterval(()=>{if(document.visibilityState==='visible')scanPoll()},15000)}else $('scSt').textContent='Выберите папку, куда сканер сохраняет файлы.'})();
+(async()=>{try{if(!IN_CLAUDE)return;const d=await claude.use('desktop');if(!d||!d.fs)return;DK=d;$('scanBox').hidden=false;$('scDir').value=scDir();
+  const st=await d.permissions.state('full-access').catch(()=>'unavailable');
+  if(st==='granted'){scanPoll();setInterval(()=>{if(document.visibilityState==='visible')scanPoll()},15000)}else $('scSt').textContent='Нажмите «Проверить папку», чтобы разрешить приложению читать сканы.'}catch(e){}})();
+
 let HIDAT=0;document.addEventListener('visibilitychange',()=>{if(document.hidden){HIDAT=Date.now();return}if(HIDAT&&Date.now()-HIDAT>30000&&$('expForm').hidden&&$('viewer').hidden){HIDAT=0;initStore()}});
 function drawCogs(){const b=$('cogsBox');if(!b)return;const show=!!S.issued&&ROLE!=='client';b.hidden=!show;if(!show)return;
   const f=soldFor(S.num),t=recT(S).total;
@@ -1366,6 +1435,7 @@ function renderAcc(){
   $('aDue').innerHTML=deadlines().map(d=>`<div class="dl"><b>${fd(d.d)}</b><span>${esc(d.t)}</span><span class="d ${d.n<=10?'over':''}">${d.n===0?'сегодня':'через '+d.n+' дн.'}</span></div>`).join('');
   /* expenses */
   if(ASUB==='or')renderOrders(r,per);
+  drawScanQ();
   const PU=ASUB==='pu',ex=s.ex.filter(x=>(x.cat==='goods')===PU).sort((a,b)=>b.date.localeCompare(a.date));
   $('exH').textContent=(PU?'Закупки товара · ':'Прочие расходы · ')+per+(ex.length?' · '+money(ex.reduce((a,x)=>a+eT(x).cost,0)):'');$('puStock').hidden=!PU;
   if(PU){if(LOTMODE()){const r0=qRange(AY,AQ),d0=new Date(r0[0]+'T12:00:00');d0.setDate(d0.getDate()-1);const bd=d0.toISOString().slice(0,10);
@@ -1380,7 +1450,7 @@ function renderAcc(){
             <span class="lact">${l.sold.map(z=>`<button class="link" style="font-size:13px" data-undo="${esc(l.x.id+'|'+l.id+'|'+z.id)}" title="${esc((z.num?'счёт '+z.num:'без счёта')+', '+fd(z.date)+', '+money(z.amt))}">Отменить списание</button>`).slice(-1).join('')}${l.left>0.004?`<button class="link" data-sell="${esc(l.x.id+'|'+l.id)}">Списать продажу</button>`:''}</span></div>`}).join('')}</div>`}).join('')||'<p class="hint">Ничего не найдено.</p>':'<p class="hint">На складе пусто.</p>')+`<p style="margin:10px 0 0"><button class="link" id="lotAll">${SHOWSOLD?'Скрыть проданные лоты':'Показать и проданные лоты'}</button></p>`}
     else{const ys0=sums(qRange(AY,0)),st0=(cfg.stock&&cfg.stock[AY])||{},ei0=num(st0.ei),ef0=num(st0.ef);$('puH').textContent='Товар за год';$('puSell').hidden=true;$('aLots').innerHTML='';
     $('aPuSum').innerHTML=`<table class="tx">${tr('Остаток на 1 января '+AY,'по цене покупки',money(ei0))+tr('Закуплено за '+AY,'записей: '+ys0.npur,'+ '+money(ys0.pur))+tr('Остаток на 31 декабря '+AY,ef0?'по цене покупки':'не указан','− '+money(ef0))+tr('Себестоимость проданного','идёт в расходы года для IRPF',money(ei0+ys0.pur-ef0),'big')}</table><p class="hint">Остатки вносятся в «Данные → Настройки учёта». Закупки отдельно показываются в отчётах и в налоговом PDF; НДС по ним считается как обычно.</p>`}}
-  $('aExp').innerHTML=ex.length?ex.map(x=>{const t=eT(x);return`<div class="ln ed" data-e="${esc(x.id)}"><span><b>${esc(x.sup||CATN[x.cat]||'Расход')}</b>${docsOf(x).length?' 📎'+(docsOf(x).length>1?docsOf(x).length:''):''}</span><span class="a">${money(t.total)}</span><span class="m">${fd(x.date)} · ${esc(CATN[x.cat]||'')}${x.desc?' · '+esc(x.desc):''}</span><span class="m" style="text-align:right">${PU&&LOTMODE()?(()=>{const lf=lotsOf(x).reduce((a,l)=>a+l.left,0);return(lf>0.004?'на складе '+money(lf):'всё продано')+' · '})():''}${t.o==='eu'?'ЕС, самоначисл. '+money(t.aic):t.o==='rebu'?'REBU':t.o==='priv'?'без НДС':t.vat?'НДС '+money(t.vat):'без НДС'}</span></div>`}).join(''):(PU?'<p class="hint">Здесь — покупки монет и банкнот для перепродажи: аукционы, дилеры, частные лица.</p>':'<p class="hint">Комиссии, доставка, взносы RETA, гестор, поездки — всё, кроме закупки товара.</p>');
+  $('aExp').innerHTML=ex.length?ex.map(x=>{const t=eT(x);return`<div class="ln ed" data-e="${esc(x.id)}"><span><b>${esc(x.sup||CATN[x.cat]||'Расход')}</b>${docsOf(x).length?' 📎'+(docsOf(x).length>1?docsOf(x).length:''):''}</span><span class="a">${money(t.total)}</span>${docsOf(x).length?`<span style="grid-column:1/-1"><button type="button" class="btn sm vwb" data-vx="${esc(x.id)}">Посмотреть файл${docsOf(x).length>1?' ('+docsOf(x).length+')':''}</button></span>`:''}<span class="m">${fd(x.date)} · ${esc(CATN[x.cat]||'')}${x.desc?' · '+esc(x.desc):''}</span><span class="m" style="text-align:right">${PU&&LOTMODE()?(()=>{const lf=lotsOf(x).reduce((a,l)=>a+l.left,0);return(lf>0.004?'на складе '+money(lf):'всё продано')+' · '})():''}${t.o==='eu'?'ЕС, самоначисл. '+money(t.aic):t.o==='rebu'?'REBU':t.o==='priv'?'без НДС':t.vat?'НДС '+money(t.vat):'без НДС'}</span></div>`}).join(''):(PU?'<p class="hint">Здесь — покупки монет и банкнот для перепродажи: аукционы, дилеры, частные лица.</p>':'<p class="hint">Комиссии, доставка, взносы RETA, гестор, поездки — всё, кроме закупки товара.</p>');
   $('supList').innerHTML=[...new Set(exps.map(x=>x.sup).filter(Boolean))].map(v=>`<option value="${esc(v)}">`).join('');
   /* fixed assets */
   const ye=AY+'-12-31';
@@ -1468,7 +1538,7 @@ function eFill(x){EDIT=x?x.id:null;$('eDate').value=x?x.date:today();$('eCat').v
 $('aAddExp').addEventListener('click',()=>{eFill(null);$('eCat').value=ASUB==='pu'?'goods':'other';eMode()});
 $('eCat').addEventListener('change',lotRowsDraw);['eBase','eFx','eVat','eOrig','eCur','eDed'].forEach(id=>$(id).addEventListener('input',lotRowsDraw));
 $('eCancel').addEventListener('click',async()=>{$('expForm').hidden=true;EDIT=null;const n=NEW;NEW=[];PEND=[];GONE=[];for(const d of n)await rmDoc(d)});
-$('aExp').addEventListener('click',e=>{const r=e.target.closest('[data-e]');if(!r)return;const x=exps.find(z=>z.id===r.dataset.e);if(x){eFill(x);$('expForm').scrollIntoView({block:'nearest'})}});
+$('aExp').addEventListener('click',e=>{const vb=e.target.closest('[data-vx]');if(vb){e.stopPropagation();const x=exps.find(z=>z.id===vb.dataset.vx);if(x)openDocs(docsOf(x),x.sup||'Документ');return}const r=e.target.closest('[data-e]');if(!r)return;const x=exps.find(z=>z.id===r.dataset.e);if(x){eFill(x);$('expForm').scrollIntoView({block:'nearest'})}});
 $('expForm').addEventListener('submit',async e=>{e.preventDefault();
   const old=exps.find(z=>z.id===EDIT),o=$('eOrig').value;
   const x={id:EDIT||'e'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),date:$('eDate').value||today(),cat:$('eCat').value,orig:o,sup:$('eSup').value.trim(),nif:$('eNif').value.trim(),num:$('eNum').value.trim(),desc:$('eDesc').value.trim(),ord:$('eCat').value==='goods'?'':$('eOrd').value,base:eBaseEur(),cur:$('eCur').value,fx:$('eCur').value==='EUR'?0:num($('eFx').value),amt:num($('eBase').value),vat:o==='es'||o==='eu'?+$('eVat').value:0,ded:o==='es'?$('eDed').checked:o==='eu',saved:Date.now()};
@@ -1514,19 +1584,32 @@ async function addFiles(files,enh){
   if(AUTO){AUTO=false;if(SAMPLE&&PEND.length)recognise()}}
 async function docUrl(d){if(d.k==='a'){if(SUPA_ON){try{return await sbUrl(d.id)}catch(e){return''}}return'/_blob/'+encodeURIComponent(d.id)}if(SCACHE[d.id])return SCACHE[d.id];
   if(d.k==='i'){try{const b=PBLOB[d.id]||await IDB.get(d.id);return b?SCACHE[d.id]=URL.createObjectURL(b):''}catch(e){return''}}
-  try{let v='';if(store){const g=await store.collection('scans').doc(d.id).get();v=g.exists?g.data().data:''}if(!v)v=(lsGet().scans||{})[d.id]||'';if(typeof v==='string'&&v.startsWith('data:image/'))SCACHE[d.id]=v;return SCACHE[d.id]||''}catch(e){return''}}
+  try{let v='';if(store){const g=await store.collection('scans').doc(d.id).get();v=g.exists?g.data().data:''}if(!v)v=(lsGet().scans||{})[d.id]||'';if(typeof v==='string'&&/^data:(image\/|application\/pdf)/.test(v))SCACHE[d.id]=v;return SCACHE[d.id]||''}catch(e){return''}}
 async function rmDoc(d){try{if(d.k==='i'){await IDB.del(d.id);delete PBLOB[d.id]}else if(d.k==='a'&&ASSETS)await ASSETS.delete(d.id);else if(d.k==='d'){delete SCACHE[d.id];if(store)await store.collection('scans').doc(d.id).delete();const o=lsGet().scans||{};delete o[d.id];lsPut({scans:o})}}catch(e){}}
-function drawAtt(){const el=$('eAtt');el.innerHTML=PEND.map((d,i)=>`<div class="th" data-v="${i}" role="button" tabindex="0" aria-label="Открыть документ ${i+1}"><img alt="">${d.type==='application/pdf'?'<span class="pt">PDF</span>':''}<button type="button" class="rm" data-rm="${i}" aria-label="Убрать">×</button></div>`).join('');
+function drawAtt(){const ev=$('eAttV');if(ev)ev.innerHTML=PEND.length?`<button type="button" class="btn sm pri" id="eAttAll">Посмотреть файл${PEND.length>1?' ('+PEND.length+')':''}</button>`:'<span class="hint" style="margin:0">Файл не приложен</span>';const el=$('eAtt');el.innerHTML=PEND.map((d,i)=>`<div class="th" data-v="${i}" role="button" tabindex="0" aria-label="Открыть документ ${i+1}"><img alt="">${d.type==='application/pdf'?'<span class="pt">PDF</span>':''}<button type="button" class="rm" data-rm="${i}" aria-label="Убрать">×</button></div>`).join('');
   PEND.forEach(async(d,i)=>{let u='';if(d.type==='application/pdf'){u=SCACHE['t'+d.id]||'';if(!u){try{const r=await pdfPages(await blobOf(d),1,240);u=SCACHE['t'+d.id]=await b2d(r.images[0])}catch(e){return}}}else u=await docUrl(d);const im=el.querySelector(`[data-v="${i}"] img`);if(im&&u)im.src=u})}
+$('eScan').addEventListener('click',scanDoc);
+$('aScanExp').addEventListener('click',()=>{eFill(null);$('eCat').value=ASUB==='pu'?'goods':'other';eMode();scanDoc()});
+$('scanList').addEventListener('click',e=>{const a=e.target.closest('[data-sci]'),h=e.target.closest('[data-scs]');if(a)scanTake(SCANQ[+a.dataset.sci]);if(h){const s=SCANQ[+h.dataset.scs];scMark(s.k);SCANQ=SCANQ.filter(q=>q!==s);drawScanQ()}});
+$('scPick').addEventListener('click',async()=>{try{const h=await window.showDirectoryPicker({id:'facturas-scans',mode:'read'});WDIR=h;try{await IDB.put('scanDir',h)}catch(e){}flash('Папка выбрана: '+h.name);scanPoll();if(!scanPoll.t)scanPoll.t=setInterval(()=>{if(document.visibilityState==='visible')scanPoll()},15000)}catch(err){if(err&&err.name!=='AbortError')flash('Не удалось выбрать папку: '+(err.message||err),1)}});
+$('scSave').addEventListener('click',async()=>{if(!DK){if(!WDIR){$('scPick').click();return}try{await WDIR.requestPermission({mode:'read'})}catch(e){}await scanPoll();if(!scanPoll.t)scanPoll.t=setInterval(()=>{if(document.visibilityState==='visible')scanPoll()},15000);return}const v=$('scDir').value.trim()||'~/Documents/Сканы';try{localStorage.setItem(SKEY,v)}catch(e){}
+  try{const st=await DK.permissions.request(['full-access']);if(st['full-access']!=='granted'){$('scSt').textContent='Без доступа к файлам папку читать нельзя. Разрешение можно дать в меню приложения → Permissions.';return}}catch(e){}
+  await scanPoll();if(!scanPoll.t)scanPoll.t=setInterval(()=>{if(document.visibilityState==='visible')scanPoll()},15000)});
+$('scMk').addEventListener('click',async()=>{const v=$('scDir').value.trim()||'~/Documents/Сканы';try{await DK.fs.mkdir(v,{recursive:true});localStorage.setItem(SKEY,v);flash('Папка создана: '+v);scanPoll()}catch(err){flash('Не получилось: '+(err.message||err),1)}});
+$('scIC').addEventListener('click',async()=>{try{const os=await DK.os.platform();if(os==='darwin')await DK.childProcess.exec('open -a "Image Capture"');else if(os==='win32')await DK.childProcess.exec('start wfs');else throw new Error('нет программы сканирования');}catch(err){flash('Не удалось открыть: '+(err.message||err),1)}});
 $('eCam').addEventListener('change',e=>{const f=[...e.target.files];e.target.value='';addFiles(f,$('eEnh').checked)});
 $('eFile').addEventListener('change',e=>{const f=[...e.target.files];e.target.value='';addFiles(f,$('eEnh').checked)});
+$('eAttV').addEventListener('click',e=>{if(e.target.closest('#eAttAll'))openDocs(PEND,$('eSup').value||'Документ')});
 $('eAtt').addEventListener('click',async e=>{const rm=e.target.closest('[data-rm]');
   if(rm){e.stopPropagation();const i=+rm.dataset.rm,d=PEND[i];PEND.splice(i,1);drawAtt();if(NEW.includes(d)){NEW=NEW.filter(z=>z!==d);await rmDoc(d)}else GONE.push(d);return}
   const t=e.target.closest('[data-v]');if(t)openDoc(PEND[+t.dataset.v])});
-async function openDoc(d){if(!d)return;const u=await docUrl(d);if(!u){flash('Документ не найден',1);return}
-  $('vTit').textContent=d.name||'Документ';$('vOpen').href=u;$('vOpen').hidden=d.k==='d';if(SUPA_ON&&d.k==='a')$('vOpen').href=u;
-  $('vBody').innerHTML=d.type==='application/pdf'?`<p style="color:#fff;text-align:center">PDF откроется в отдельном окне.<br><br><a class="btn pri" href="${esc(u)}" target="_blank" rel="noopener" style="text-decoration:none">Открыть PDF</a></p>`:`<img alt="" src="${esc(u)}">`;$('viewer').hidden=false}
-$('vClose').addEventListener('click',()=>{$('viewer').hidden=true;$('vBody').innerHTML=''});
+async function openDocs(ds,title){ds=(ds||[]).filter(Boolean);if(!ds.length){flash('Файл не приложен',1);return}
+  $('vTit').textContent=title+(ds.length>1?' · '+ds.length+' файла':'');$('vOpen').hidden=true;$('vBody').innerHTML='<p style="color:#fff">Загрузка…</p>';$('vBody').style.display='block';$('viewer').hidden=false;
+  const out=[];for(const d of ds){try{if(d.type==='application/pdf'){const r=await pdfPages(await blobOf(d),30,1400);for(const im of r.images)out.push(await b2d(im))}else{const u=await docUrl(d);if(u)out.push(u)}}catch(e){out.push('')}}
+  if($('viewer').hidden)return;$('vBody').innerHTML=out.map(u=>u?`<img alt="" src="${esc(u)}" style="display:block;margin:0 auto 10px">`:'<p style="color:#fff">Не удалось открыть один из файлов</p>').join('');
+  if(ds.length===1){const u=await docUrl(ds[0]);if(u&&ds[0].k!=='d'){$('vOpen').href=u;$('vOpen').hidden=false}}}
+async function openDoc(d){if(!d)return;return openDocs([d],d.name||'Документ')}
+$('vClose').addEventListener('click',()=>{$('viewer').hidden=true;$('vBody').innerHTML='';$('vBody').style.display=''});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('viewer').hidden)$('vClose').click()});
 
 
