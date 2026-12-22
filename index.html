@@ -6,27 +6,28 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<meta name="theme-color" content="#0f5b45">
+<meta name="theme-color" content="#0d7680">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Facturas">
 <meta name="description" content="Счета с SEPA QR-кодом и учёт для autónomo в Испании. Работает и без интернета.">
-<title>Счета с QR-кодом</title>
+<title>Счета, склад и учёт</title>
+<meta name="claude:search" content="Программа для выставления испанских счетов (factura) с переводом и SEPA QR-кодом для оплаты, с бухгалтерским учётом для autónomo. Слева форма счёта, справа живой предпросмотр листа A4; вкладки истории, учёта, склада лотов, прибыли по заказам и налоговых моделей 303, 130, 349. Похоже на небольшой сервис онлайн-бухгалтерии в тёмных тонах с бирюзовыми акцентами.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
 /* VOICE: calm bookkeeping tool, the invoice itself is the hero.
    IDEA: a stack of printed A4 invoices beside an order form.
    PICTURE: the live invoice preview, white paper on a deep green ground.
    COLOUR and TYPE: white / ink #0e1512 / ledger green #0f5b45 accent; Inter Tight + Inter.
    LAYOUT: form column + paper preview; stacks on phones, sticky action bar. */
-:root{color-scheme:light dark;--bg:light-dark(#f3f5f4,#0c1311);--card:light-dark(#fff,#151e1b);--ink:light-dark(#0e1512,#e8efec);--mute:light-dark(#5d6b66,#94a39d);--line:light-dark(#dbe2df,#26332f);--acc:light-dark(#0f5b45,#4fc79c);--accInk:light-dark(#fff,#04140e);--desk:light-dark(#0f5b45,#0a2a21)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root{color-scheme:dark;--bg:#0a0a0a;--card:#171717;--ink:#f3f3f1;--mute:#a6a6a1;--line:#2c2c2a;--acc:#35b8c2;--accInk:#041a1c;--desk:#0d7680;--cl:#f07a9c;--soft:#202020}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .pg,.pg *{-webkit-text-size-adjust:none;text-size-adjust:none}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,-apple-system,sans-serif;overflow-x:clip;padding-bottom:calc(84px + env(safe-area-inset-bottom))}
-h1,h2{font-family:"Inter Tight",Inter,sans-serif;font-weight:600;margin:0;line-height:1.1}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Libre Franklin",system-ui,-apple-system,sans-serif;overflow-x:clip;padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+h1,h2{font-family:"Libre Franklin",system-ui,sans-serif;font-weight:600;margin:0;line-height:1.1}
 input,select,button,textarea{font:inherit;font-size:16px;color:inherit}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
@@ -43,8 +44,8 @@ input,select,button,textarea{font:inherit;font-size:16px;color:inherit}
 @media(max-width:900px){.wrap{grid-template-columns:minmax(0,1fr)}}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px}
 .card h2{font-size:17px;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center;gap:8px}
-summary{cursor:pointer;font-family:"Inter Tight",sans-serif;font-weight:600;font-size:17px;list-style:none;display:flex;justify-content:space-between}
-summary::after{content:"Изменить";font:500 14px Inter,sans-serif;color:var(--acc)}
+summary{cursor:pointer;font-family:"Libre Franklin",system-ui,sans-serif;font-weight:600;font-size:17px;list-style:none;display:flex;justify-content:space-between}
+summary::after{content:"Изменить";font:500 14px "Libre Franklin",system-ui,sans-serif;color:var(--acc)}
 details[open] summary{margin-bottom:12px}details[open] summary::after{content:"Свернуть"}
 label{display:block;font-size:13px;color:var(--mute);margin:0 0 10px}
 label>input,label>select,label>textarea{display:block;width:100%;margin-top:4px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);min-height:44px}
@@ -60,11 +61,11 @@ input:focus-visible,select:focus-visible,button:focus-visible,textarea:focus-vis
 .btn.sm{min-height:36px;padding:4px 10px;font-size:14px}
 .link{border:0;background:none;color:var(--acc);cursor:pointer;font-weight:500;padding:6px 0;min-height:36px}
 .hint{font-size:13px;color:var(--mute);margin:4px 0 0}
-.err{color:#c23b2a}
+.err{color:var(--cl)}
 </style>
 <header class="top">
-  <div><h1>Счета с QR-кодом</h1><p>Испанская фактура + перевод, SEPA QR для оплаты, PDF</p></div>
-  <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><div id="who" hidden><span id="whoTxt"></span><span id="syncTxt"></span><button class="link" id="logout" type="button">Выйти</button></div><button class="btn" id="instBtn" hidden>⬇ Установить на компьютер</button><div class="tabs" role="tablist">
+  <div><h1>Счета, склад и учёт</h1><p>Монеты и банкноты: счета с QR для оплаты, склад лотов, прибыль по заказам и налоги autónomo в Испании</p></div>
+  <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><div id="who" hidden><span id="whoTxt"></span><span id="syncTxt"></span><button class="link" id="logout" type="button">Выйти</button></div><button class="btn" id="instBtn" hidden>Установить на компьютер</button><div class="tabs" role="tablist">
     <button role="tab" id="tNew" aria-selected="true">Счёт</button>
     <button role="tab" id="tHist" aria-selected="false">История <span id="hCount"></span></button>
     <button role="tab" id="tAcc" aria-selected="false">Учёт</button>
@@ -78,6 +79,7 @@ input:focus-visible,select:focus-visible,button:focus-visible,textarea:focus-vis
     <p class="hint" style="margin:0 0 10px">По испанским правилам выставленный счёт нельзя менять. Покупателя, суммы и позиции можно исправить только исправительным счётом (factura rectificativa). Оплату отмечать можно.</p>
     <button class="btn pri" id="mkRect">Создать исправительный счёт</button>
   </div>
+  <div class="card" id="cogsBox" hidden><h2>Себестоимость <button class="link" id="cogsAdd" type="button">Списать со склада</button></h2><div id="cogsInfo"></div></div>
   <div class="card lockable" id="rectBox" hidden>
     <h2>Исправительный счёт</h2>
     <p class="hint" style="margin:0 0 10px" id="rectInfo"></p>
@@ -118,7 +120,7 @@ input:focus-visible,select:focus-visible,button:focus-visible,textarea:focus-vis
   </div>
 
   <div class="card lockable">
-    <h2>Позиции <button class="link" id="addItem">+ Добавить</button></h2>
+    <h2>Позиции <span style="display:flex;gap:14px"><button class="link" id="addLot" type="button">Со склада</button><button class="link" id="addItem">+ Добавить</button></span></h2>
     <div id="items"></div>
     <label style="margin-top:12px">Режим НДС
       <select id="fReg"><option value="eu">0 % — продажа фирме в ЕС (освобождение, ст. 25)</option><option value="gen">21 % — обычный испанский НДС</option><option value="rebu">REBU — особый режим для коллекционных предметов</option><option value="exp">0 % — экспорт за пределы ЕС (ст. 21)</option></select>
@@ -147,7 +149,7 @@ input:focus-visible,select:focus-visible,button:focus-visible,textarea:focus-vis
 
   <div class="card">
     <h2>Отправить клиенту</h2>
-    <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn" id="sendMail">✉️ По почте</button><button class="btn" id="sendWa">💬 WhatsApp</button></div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn" id="sendMail">По почте</button><button class="btn" id="sendWa">WhatsApp</button></div>
     <p class="hint" id="sendHint"></p>
   </div>
 
@@ -230,11 +232,11 @@ input:focus-visible,select:focus-visible,button:focus-visible,textarea:focus-vis
 <style>
 #vHist{max-width:900px;margin:auto;padding:8px max(4vw,16px) 24px}
 .hrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:8px;cursor:pointer;width:100%;text-align:left}
-.hrow b{font-family:"Inter Tight",sans-serif}
+.hrow b{font-family:"Libre Franklin",system-ui,sans-serif}
 .hrow .m{color:var(--mute);font-size:14px}
 .hrow .a{text-align:right;white-space:nowrap;font-weight:600}
 .tag{font-size:12px;padding:2px 8px;border-radius:99px;background:var(--bg);border:1px solid var(--line)}
-.tag.u{color:#b8541a;border-color:#e7b896}
+.tag.u{color:var(--cl);border-color:#e7b896}
 .bar{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);padding:10px max(4vw,16px) calc(10px + env(safe-area-inset-bottom));display:flex;gap:10px;justify-content:flex-end;align-items:center;z-index:5}
 .bar .msg{margin-right:auto;font-size:14px;color:var(--mute)}
 </style>
@@ -246,12 +248,12 @@ input:focus-visible,select:focus-visible,button:focus-visible,textarea:focus-vis
 #who{display:flex;gap:10px;align-items:center;font-size:13px;color:var(--mute);flex-wrap:wrap}
 #who[hidden]{display:none}
 #who b{color:var(--ink);font-weight:600}
-#syncTxt{color:#b8541a}
+#syncTxt{color:var(--cl)}
 #vClient{max-width:820px;margin:auto;padding:8px max(4vw,16px) 40px}
 .ccard{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-bottom:10px;align-items:center}
-.ccard .cl{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}.ccard .cl b{font:600 18px "Inter Tight",sans-serif}.ccard .cl span{color:var(--mute);font-size:14px}
-.ccard .ca{font:600 20px "Inter Tight",sans-serif;text-align:right;white-space:nowrap}
-.ccard .cs{font-size:14px;color:var(--mute)}.ccard .cs.ok{color:var(--acc)}.ccard .cs.over{color:#c23b2a}
+.ccard .cl{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}.ccard .cl b{font:600 18px "Libre Franklin",system-ui,sans-serif}.ccard .cl span{color:var(--mute);font-size:14px}
+.ccard .ca{font:600 20px "Libre Franklin",system-ui,sans-serif;text-align:right;white-space:nowrap}
+.ccard .cs{font-size:14px;color:var(--mute)}.ccard .cs.ok{color:var(--acc)}.ccard .cs.over{color:var(--cl)}
 .ccard .cb{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
 .urow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;padding:10px 0;border-bottom:1px solid var(--line);align-items:center}
 .urow select{min-height:36px;border:1px solid var(--line);border-radius:8px;background:var(--bg);font-size:15px}
@@ -308,7 +310,7 @@ input:focus-visible,select:focus-visible,button:focus-visible,textarea:focus-vis
 .kp div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
 .kp div.hl{background:var(--acc);border-color:var(--acc);color:var(--accInk)}
 .kp span{display:block;font-size:13px;opacity:.8}
-.kp b{display:block;font:600 clamp(20px,3.2vw,28px)/1.15 "Inter Tight",sans-serif;margin-top:4px;white-space:nowrap}
+.kp b{display:block;font:600 clamp(20px,3.2vw,28px)/1.15 "Libre Franklin",system-ui,sans-serif;margin-top:4px;white-space:nowrap}
 .kp small{font-size:12px;opacity:.75}
 .acols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:start}
 @media(max-width:900px){.acols{grid-template-columns:minmax(0,1fr)}}
@@ -323,22 +325,57 @@ input:focus-visible,select:focus-visible,button:focus-visible,textarea:focus-vis
 .ln .a{text-align:right;white-space:nowrap;font-weight:600}
 .ln .x{display:flex;gap:6px;justify-content:flex-end;align-items:center;flex-wrap:wrap}
 .ln.ed{cursor:pointer}
-.over{color:#c23b2a}.ok{color:var(--acc)}
+.over{color:var(--cl)}.ok{color:var(--acc)}
 .af{border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px;background:var(--bg)}
 .af label>input,.af label>select{background:var(--card)}
 .ck{display:flex;gap:10px;align-items:center;color:var(--ink);font-size:15px}
 .ck input{width:22px;height:22px;min-height:0;margin:0}
 .dl{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 12px;align-items:baseline;padding:8px 0;border-bottom:1px solid var(--line)}
-.dl b{font-family:"Inter Tight",sans-serif;white-space:nowrap}
+.dl b{font-family:"Libre Franklin",system-ui,sans-serif;white-space:nowrap}
 .dl .d{white-space:nowrap;font-size:13px;color:var(--mute)}
 .att{border:1px solid var(--line);border-radius:12px;padding:12px;margin:12px 0 4px;background:var(--card)}
 .atH{font-size:13px;color:var(--mute);margin-bottom:8px}
 .atl{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px}.atl:empty{display:none}
 .th{position:relative;width:84px;height:110px;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--bg);display:grid;place-items:center;cursor:pointer;font-size:12px;color:var(--mute);text-align:center;padding:0}
 .th img{width:100%;height:100%;object-fit:cover}.th img:not([src]){display:none}
-.th .pt{position:absolute;left:4px;bottom:4px;background:#c23b2a;color:#fff;font-size:10px;font-weight:700;padding:1px 5px;border-radius:4px}
+.th .pt{position:absolute;left:4px;bottom:4px;background:var(--cl);color:#fff;font-size:10px;font-weight:700;padding:1px 5px;border-radius:4px}
 .th .rm{position:absolute;top:2px;right:2px;width:28px;height:28px;border-radius:99px;border:0;background:rgba(0,0,0,.6);color:#fff;font-size:16px;line-height:1;cursor:pointer}
 .atB{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px}.atB label.btn{margin:0;display:inline-flex;align-items:center;color:var(--ink);font-size:15px}
+#eLots .lr{display:grid;grid-template-columns:minmax(0,1fr) 110px 34px;gap:8px;align-items:center;margin-bottom:6px}#eLots .lr input{margin:0}#eLots .lr small{grid-column:1/-1;color:var(--mute);margin-top:-4px}
+.lot{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:10px 0;border-bottom:1px solid var(--line);align-items:center}.lot .m{color:var(--mute);font-size:13px}.lot .a{font-weight:600;text-align:right;white-space:nowrap}
+#orKp{margin-bottom:14px}.orSort{font:400 13px system-ui;color:var(--mute);display:flex;gap:6px;align-items:center}.orSort select{min-height:34px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font-size:14px}
+.orH,.orR{display:grid;grid-template-columns:minmax(0,1.6fr) repeat(3,minmax(0,1fr)) minmax(0,.9fr);gap:8px;align-items:center}.orH{font-size:12px;color:var(--mute);padding:0 6px 6px;border-bottom:1px solid var(--line)}
+.orR{width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);padding:11px 6px;color:var(--ink);font:inherit;font-size:14px;cursor:pointer;border-radius:0}.orR:hover{background:color-mix(in srgb,var(--acc) 6%,transparent)}
+.orR small{display:block;color:var(--mute);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.orR .r,.orH .r{text-align:right;white-space:nowrap}.orR .mu{color:var(--cl);font-size:12px}.orR .neg,.ue.neg span:last-child{color:var(--cl)}
+.orR.tot{cursor:default;border-bottom:0;border-top:2px solid var(--ink);font-weight:600}.mbar{display:inline-block;width:34px;height:5px;border-radius:5px;background:var(--line);vertical-align:middle;margin-right:6px;overflow:hidden}.mbar i{display:block;height:100%;background:var(--acc)}
+@media(max-width:620px){.orH{display:none}.orR{grid-template-columns:minmax(0,1fr) auto;gap:2px 10px}.orR>span:nth-child(2),.orR>span:nth-child(3){display:none}.orR>span:nth-child(5){grid-column:2;font-size:12px}.orR>span:nth-child(4){grid-row:1;grid-column:2}}
+.ueG{border:1px solid var(--line);border-radius:14px;padding:4px 14px}.ue{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid var(--line)}.ue:last-child{border-bottom:0}.ue small{display:block;color:var(--mute);font-size:12px}.ue span:last-child{white-space:nowrap;text-align:right}
+.ue.b span:last-child{font-weight:600}.ue.big{font-size:17px}.ue.big span:last-child{font:700 20px "Libre Franklin",system-ui,sans-serif}
+.ueT{margin:18px 0 8px;font:600 15px "Libre Franklin",system-ui,sans-serif}.ueU{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.ueU div{background:var(--bg);border-radius:12px;padding:10px}.ueU span{display:block;font-size:12px;color:var(--mute)}.ueU b{font:600 16px "Libre Franklin",system-ui,sans-serif}
+@media(max-width:620px){.ueU{grid-template-columns:1fr 1fr}}
+.ueL{width:100%;border-collapse:collapse;font-size:13px}.ueL th{font-weight:500;color:var(--mute);text-align:left;padding:6px 4px;border-bottom:1px solid var(--line)}.ueL td{padding:7px 4px;border-bottom:1px solid var(--line);vertical-align:top}.ueL td small{display:block;color:var(--mute);font-size:11px}.ueL .r{text-align:right;white-space:nowrap}
+#sheet{position:fixed;inset:0;z-index:30;background:rgba(8,18,14,.5);display:flex;align-items:flex-end;justify-content:center;backdrop-filter:blur(2px)}#sheet[hidden]{display:none}
+.sh{background:var(--card);color:var(--ink);width:min(760px,100%);max-height:92dvh;border-radius:20px 20px 0 0;display:flex;flex-direction:column;box-shadow:0 -10px 40px rgba(0,0,0,.25)}
+@media(min-width:780px){#sheet{align-items:center;padding:24px}.sh{border-radius:20px;max-height:86dvh}}
+.shH{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 20px 10px;border-bottom:1px solid var(--line)}.shH h3{margin:0;font:600 19px "Libre Franklin",system-ui,sans-serif}
+.shX{border:0;background:var(--bg);color:var(--ink);width:36px;height:36px;border-radius:50%;font-size:22px;line-height:1;cursor:pointer}
+.shB{overflow:auto;padding:12px 20px;flex:1;overscroll-behavior:contain}.shF{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:12px 20px max(14px,env(safe-area-inset-bottom));border-top:1px solid var(--line)}.shF:empty{display:none}
+.shF .pkSum{flex:1 1 220px;font-size:14px;color:var(--mute)}.shF .pkSum b{color:var(--ink)}
+.shInv{display:block;margin-bottom:10px}.pkS{position:sticky;top:-12px;background:var(--card);padding:6px 0 10px;z-index:1}.pkS input{width:100%;margin:0}
+.pkG{margin-bottom:12px}.pkGH{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:13px;color:var(--mute);padding:6px 2px;border-bottom:1px solid var(--line)}.pkGH b{color:var(--ink);font-size:14px}
+.pk{border-bottom:1px solid var(--line)}.pk.on{background:color-mix(in srgb,var(--acc) 7%,transparent)}
+.pkC{display:grid;grid-template-columns:22px auto minmax(0,1fr) auto;gap:4px 10px;align-items:start;padding:10px 4px;margin:0;cursor:pointer;font-weight:400}.pkC input{margin:2px 0 0;width:18px;height:18px;accent-color:var(--acc)}
+.pkNo{font:600 12px/1.6 "Libre Franklin",system-ui,sans-serif;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:0 6px;white-space:nowrap}
+.pkD{font-size:14px;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.pkV{font-weight:600;text-align:right;white-space:nowrap;font-size:14px}.pkV small{display:block;font-weight:400;color:var(--mute);font-size:12px}
+.pkA{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:0 4px 12px 36px}.pkA label{margin:0;font-size:13px}.pkA input{margin-top:4px}
+.whS{display:flex;gap:10px;align-items:center;margin:12px 0 4px}.whS input{flex:1;margin:0}
+.whG{margin-top:10px}.whGH{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);font-size:13px;color:var(--mute)}.whGH b{color:var(--ink);font-size:15px}
+.wl{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:2px 10px;padding:10px 0;border-bottom:1px solid var(--line);align-items:start}
+.wl .pkD{grid-column:2}.wl .wv{text-align:right;white-space:nowrap;font-weight:600}.wl .wv small{display:block;color:var(--mute);font-weight:400;font-size:12px}
+.wbar{grid-column:2/4;height:4px;border-radius:4px;background:var(--line);overflow:hidden;margin-top:4px}.wbar i{display:block;height:100%;background:var(--acc)}
+.wl .lact{grid-column:2/4;display:flex;gap:14px;justify-content:flex-end}.wl.sold{opacity:.55}
+.lotTag{display:inline-block;margin-top:6px;font-size:12px;color:var(--acc);background:color-mix(in srgb,var(--acc) 10%,transparent);border-radius:6px;padding:2px 8px}
 #viewer{position:fixed;inset:0;z-index:20;background:#0d1210;display:flex;flex-direction:column;padding:max(12px,env(safe-area-inset-top)) 12px 12px}
 #viewer[hidden]{display:none}
 #viewer .btn{color:var(--ink)}
@@ -353,7 +390,7 @@ input:focus-visible,select:focus-visible,button:focus-visible,textarea:focus-vis
     <select id="aYear" aria-label="Год"></select>
     <div class="seg" id="aQ"><button data-q="1">I кв.</button><button data-q="2">II кв.</button><button data-q="3">III кв.</button><button data-q="4">IV кв.</button><button data-q="0">Год</button></div>
   </div>
-  <div class="sub" id="aSub"><button data-s="ov" aria-pressed="true">Обзор и налоги</button><button data-s="ex" aria-pressed="false">Расходы</button><button data-s="fx" aria-pressed="false">Основные средства</button><button data-s="rp" aria-pressed="false">Отчёты и сроки</button><button data-s="st" aria-pressed="false">Данные</button></div>
+  <div class="sub" id="aSub"><button data-s="ov" aria-pressed="true">Обзор и налоги</button><button data-s="or" aria-pressed="false">Прибыль по заказам</button><button data-s="pu" aria-pressed="false">Закупки товара</button><button data-s="ex" aria-pressed="false">Расходы</button><button data-s="fx" aria-pressed="false">Основные средства</button><button data-s="rp" aria-pressed="false">Отчёты и сроки</button><button data-s="st" aria-pressed="false">Данные</button></div>
   <div class="kp" id="aKp"></div>
   <div class="card" id="aImp" hidden><h2>Прежние счета</h2><p class="hint" style="margin:0 0 10px" id="aImpTxt"></p><button class="btn pri" id="aImpBtn">Добавить в учёт</button></div>
 
@@ -368,27 +405,39 @@ input:focus-visible,select:focus-visible,button:focus-visible,textarea:focus-vis
     </div>
   </section>
 
+  <section data-p="or" hidden>
+    <div class="kp" id="orKp"></div>
+    <div class="card"><h2>Прибыль по заказам <span class="orSort">Сортировать: <select id="orSort" aria-label="Сортировка"><option value="date">по дате</option><option value="profit">по прибыли</option><option value="margin">по марже</option><option value="rev">по выручке</option></select></span></h2>
+      <p class="hint" style="margin:0 0 10px">Каждый выставленный счёт — заказ. Прибыль = выручка без НДС − себестоимость списанных лотов − прямые расходы, привязанные к заказу. Нажмите на заказ, чтобы увидеть юнит-экономику.</p>
+      <div id="orWarn"></div><div id="orList"></div>
+      <p style="margin:12px 0 0"><button class="btn sm" id="orCsv" type="button">Скачать таблицу (CSV)</button></p></div>
+  </section>
   <section data-p="ex" hidden>
-    <div class="card"><h2>Расходы за период <span style="display:flex;gap:14px"><button class="link" id="aOcrExp" hidden>📷 По фото</button><button class="link" id="aAddExp">+ Добавить</button></span></h2>
+    <div class="card" id="puStock" hidden><h2><span id="puH">Склад</span> <button class="link" id="puSell" type="button">Списать проданное</button></h2><div id="aPuSum"></div><div id="aLots"></div></div>
+    <div class="card"><h2><span id="exH">Расходы за период</span> <span style="display:flex;gap:14px"><button class="link" id="aOcrExp" hidden>По фото</button><button class="link" id="aAddExp">+ Добавить</button></span></h2>
       <form id="expForm" class="af" hidden>
         <div class="row"><label>Дата счёта<input id="eDate" type="date" required></label><label>Категория<select id="eCat"></select></label></div>
         <label>У кого куплено<select id="eOrig"><option value="es">Испанская фирма или autónomo (factura с НДС)</option><option value="eu">Фирма из другой страны ЕС (без НДС, по VAT-номеру)</option><option value="rebu">Дилер по режиму REBU (НДС внутри цены)</option><option value="priv">Частное лицо или без НДС</option></select></label>
         <label>Поставщик / продавец<input id="eSup" list="supList"></label><datalist id="supList"></datalist>
         <div class="row"><label>NIF / VAT поставщика<input id="eNif"></label><label>№ его счёта<input id="eNum"></label></div>
         <label>Что куплено<input id="eDesc"></label>
+        <label id="eOrdL">Относится к заказу (необязательно)<select id="eOrd"><option value="">— не привязан —</option></select></label>
         <div class="row"><label>Валюта счёта<select id="eCur"><option>EUR</option><option>USD</option><option>GBP</option><option>CHF</option><option>PLN</option><option>CZK</option><option>SEK</option><option>DKK</option><option>NOK</option><option>HUF</option><option>RON</option><option>JPY</option></select></label><label id="eFxL" hidden>Курс: 1 € = <input id="eFx" inputmode="decimal" placeholder="1,0000"></label></div>
         <div class="row"><label id="eBaseL">Сумма без НДС, €<input id="eBase" inputmode="decimal" placeholder="0,00"></label><label id="eVatL">НДС<select id="eVat"><option value="21">21 %</option><option value="10">10 %</option><option value="4">4 %</option><option value="0">0 %</option></select></label></div>
         <label class="ck" id="eDedL"><input type="checkbox" id="eDed" checked> НДС можно принять к вычету (есть полная factura на мой NIF)</label>
         <div class="att">
           <div class="atH">Оригинал счёта (скан, фото или PDF)</div>
           <div class="atl" id="eAtt"></div>
-          <div class="atB"><label class="btn sm">📷 Сфотографировать<input id="eCam" type="file" accept="image/*" capture="environment" hidden></label><label class="btn sm">📄 Скан, фото или PDF<input id="eFile" type="file" accept="image/*,application/pdf" multiple hidden></label></div>
-          <div id="eOcrBox" hidden style="margin:4px 0 8px"><button type="button" class="btn sm pri" id="eOcr">✨ Распознать и заполнить</button><p class="hint" id="eOcrSt" hidden aria-live="polite"></p></div>
+          <div class="atB"><label class="btn sm">Сфотографировать<input id="eCam" type="file" accept="image/*" capture="environment" hidden></label><label class="btn sm">Скан, фото или PDF<input id="eFile" type="file" accept="image/*,application/pdf" multiple hidden></label></div>
+          <div id="eOcrBox" hidden style="margin:4px 0 8px"><button type="button" class="btn sm pri" id="eOcr">Распознать и заполнить</button><p class="hint" id="eOcrSt" hidden aria-live="polite"></p></div>
           <label class="ck" style="font-size:14px"><input type="checkbox" id="eEnh" checked> Обработать фото как скан: ч/б и чёткий текст</label>
           <p class="hint" id="eDoc">Можно приложить несколько страниц. Храните оригиналы 4 года — этого требует Hacienda.</p>
         </div>
+        <div id="eLots" hidden style="margin:6px 0 10px"><div class="atH">Лоты этой закупки</div>
+          <p class="hint" style="margin:0 0 8px">Перечислите лоты и их цену (например, цену молотка). Комиссия, сборы и доставка разойдутся по лотам пропорционально цене. Без лотов вся закупка — один лот.</p>
+          <div id="eLotRows"></div><button type="button" class="btn sm" id="eLotAdd">+ Лот</button></div>
         <p class="hint" id="eSum"></p>
-        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:8px"><button class="btn pri" type="submit" id="eSave">Сохранить расход</button><button class="btn" type="button" id="eCancel">Отмена</button><button class="btn" type="button" id="eDel" hidden style="margin-left:auto;color:#c23b2a">Удалить</button></div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:8px"><button class="btn pri" type="submit" id="eSave">Сохранить расход</button><button class="btn" type="button" id="eCancel">Отмена</button><button class="btn" type="button" id="eDel" hidden style="margin-left:auto;color:var(--cl)">Удалить</button></div>
       </form>
       <div id="aExp"></div>
     </div>
@@ -403,7 +452,7 @@ input:focus-visible,select:focus-visible,button:focus-visible,textarea:focus-vis
         <div class="row"><label>Цена без НДС, €<input id="xCost" inputmode="decimal" placeholder="0,00"></label><label>НДС<select id="xVat"><option value="21">21 %</option><option value="10">10 %</option><option value="4">4 %</option><option value="0">0 %</option></select></label></div>
         <div class="row"><label>Поставщик<input id="xSup"></label><label>Продано / списано (дата)<input id="xEnd" type="date"></label></div>
         <p class="hint" id="xSum"></p>
-        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:8px"><button class="btn pri" type="submit">Сохранить</button><button class="btn" type="button" id="xCancel">Отмена</button><button class="btn" type="button" id="xDel" hidden style="margin-left:auto;color:#c23b2a">Удалить</button></div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:8px"><button class="btn pri" type="submit">Сохранить</button><button class="btn" type="button" id="xCancel">Отмена</button><button class="btn" type="button" id="xDel" hidden style="margin-left:auto;color:var(--cl)">Удалить</button></div>
       </form>
       <div id="aFx"></div>
     </div>
@@ -415,6 +464,9 @@ input:focus-visible,select:focus-visible,button:focus-visible,textarea:focus-vis
       <div class="card" id="c390"><h2>Год: 390, 347 и Renta</h2><div id="aYearRep"></div></div>
     </div>
     <div>
+      <div class="card"><h2>Налоговый отчёт</h2>
+        <p class="hint" style="margin:0 0 10px">PDF на испанском для гестора за выбранный период: 303, 130 и 349 по кварталу; за год — 390, IRPF с остатками товара и 347. В приложении — списки выставленных и полученных счетов.</p>
+        <button class="btn pri" id="aTax">Скачать налоговый отчёт (PDF)</button></div>
       <div class="card"><h2>Книги учёта для гестора</h2>
         <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn" id="aCsvI">Выставленные счета</button><button class="btn" id="aCsvE">Полученные счета и расходы</button><button class="btn" id="aCsvF">Основные средства</button><button class="btn" id="aCsvS">Сводка по налогам</button></div>
         <button class="btn pri" id="aZip" style="margin-top:10px">Архив для гестора (ZIP)</button>
@@ -428,8 +480,9 @@ input:focus-visible,select:focus-visible,button:focus-visible,textarea:focus-vis
       <div class="card"><h2>Настройки учёта</h2>
         <label>Режим IRPF<select id="cMode"><option value="eds">Estimación directa simplificada (обычно у autónomo)</option><option value="edn">Estimación directa normal</option></select></label>
         <label>Gastos de difícil justificación, % (2026: 5 %, максимум 2000 € в год)<input id="cDj" inputmode="decimal"></label>
-        <div class="row"><label>Остаток товара на 1 января, €<input id="cEi" inputmode="decimal" placeholder="0,00"></label><label>Остаток товара на 31 декабря, €<input id="cEf" inputmode="decimal" placeholder="0,00"></label></div>
-        <p class="hint">Остатки — по цене покупки, для выбранного года. Нужны для годового расчёта: непроданный товар не уменьшает прибыль.</p>
+        <label>Как считать стоимость проданного товара<select id="cCogs"><option value="lots">Склад по лотам: закупка уходит в расходы, когда товар продан</option><option value="stock">Закупка сразу в расходы, остаток в конце года вручную</option></select></label>
+        <div class="row" id="cStockRow"><label>Остаток товара на 1 января, €<input id="cEi" inputmode="decimal" placeholder="0,00"></label><label>Остаток товара на 31 декабря, €<input id="cEf" inputmode="decimal" placeholder="0,00"></label></div>
+        <p class="hint" id="cStockHint">Остатки — по цене покупки, для выбранного года. Нужны для годового расчёта: непроданный товар не уменьшает прибыль.</p>
       </div>
       <div class="card" id="usersBox" hidden><h2>Пользователи и роли</h2>
         <p class="hint" style="margin:0 0 10px"><b>Бухгалтер</b> видит все счета и расходы, вносит расходы, отмечает оплаты и выгружает отчёты, но не выставляет счета и не меняет реквизиты. <b>Клиент</b> видит только свои счета: PDF, оплата по QR, «Я оплатил».</p>
@@ -461,6 +514,7 @@ input:focus-visible,select:focus-visible,button:focus-visible,textarea:focus-vis
   <p class="hint">Расчёты — ориентир для вас и гестора, а не готовая декларация. Доходы считаются по дате счёта, расходы — по дате счёта поставщика.</p>
 </main>
 
+<div id="sheet" hidden><div class="sh" role="dialog" aria-modal="true" aria-labelledby="shT"><div class="shH"><h3 id="shT"></h3><button class="shX" id="shX" type="button" aria-label="Закрыть">×</button></div><div class="shB" id="shB"></div><div class="shF" id="shF"></div></div></div>
 <div id="viewer" hidden role="dialog" aria-label="Документ"><div class="vb"><span id="vTit"></span><span style="display:flex;gap:8px"><a class="btn sm" id="vOpen" target="_blank" rel="noopener" style="text-decoration:none;color:var(--ink)">Открыть отдельно</a><button class="btn sm" id="vClose">Закрыть</button></span></div><div class="vc" id="vBody"></div></div>
 <div class="bar">
   <span class="msg" id="msg" role="status"></span>
@@ -476,6 +530,41 @@ input:focus-visible,select:focus-visible,button:focus-visible,textarea:focus-vis
 <script src="jspdf.umd.min.js"></script>
 <script src="config.js"></script>
 <script src="supabase.js"></script>
+<style>
+/* restyle: newspaper-desk palette — pale pink ground, ink, teal, claret */
+.top{max-width:none;margin:0;background:var(--desk);color:#fff;padding:22px max(4vw,16px,calc((100% - 1320px)/2 + 16px)) 18px;align-items:flex-end}
+.top h1{font-weight:800;font-size:clamp(30px,4.4vw,46px);line-height:1.05;letter-spacing:-.01em;color:#fff}
+.top p{color:rgba(255,255,255,.78);font-size:15px}
+.top .btn{background:transparent;border-color:rgba(255,255,255,.5);color:#fff}
+#who{color:rgba(255,255,255,.85)}#who b{color:#fff}#who .link{color:#fff;text-decoration:underline}#syncTxt{color:#ffd4c9}
+.tabs{background:rgba(255,255,255,.14);border:0;border-radius:999px;padding:5px}
+.tabs button{color:#fff;border-radius:999px;min-height:42px;padding:8px 18px;font-weight:600}
+.tabs button[aria-selected=true]{background:#fff;color:var(--desk)}
+.card{border:0;border-radius:18px;padding:18px 18px 16px;box-shadow:0 1px 0 var(--line),0 10px 30px -18px rgba(0,0,0,.6)}
+.card h2,summary{font-weight:700;font-size:18px}
+label{color:var(--mute);font-weight:500}
+label>input,label>select,label>textarea{background:var(--soft);border-color:var(--line);border-radius:12px}
+.btn{border-radius:999px;font-weight:600;padding:8px 18px}
+.btn.pri{box-shadow:0 6px 16px -8px var(--acc)}
+.btn.sm{padding:4px 12px}
+.seg button{border-radius:999px;background:var(--soft);font-weight:600}
+.link{font-weight:600}
+.hint{font-size:13.5px}
+.err{color:var(--cl)}
+
+.kp{grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr))}
+.kp div{border:0;border-radius:18px;box-shadow:0 1px 0 var(--line)}
+.kp b{font-weight:800;letter-spacing:-.01em}
+.sub button{font-weight:600;background:var(--card);border-color:transparent}
+.sub button[aria-pressed=true]{background:var(--desk);color:#fff;border-color:var(--desk)}
+.bar{box-shadow:0 -8px 24px -16px rgba(0,0,0,.7);border-top:0}
+.desk{border-radius:22px}
+.ccard,.authCard{border:0;box-shadow:0 1px 0 var(--line),0 10px 30px -18px rgba(0,0,0,.6)}
+.authCard h1{font-weight:800;font-size:36px}
+.orR.tot{border-top-color:var(--ink)}
+.wrap,#vAcc,#vHist,#vClient{padding-top:22px!important}
+a{color:var(--acc)}
+</style>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -561,6 +650,18 @@ function apiSample(){const key=(lsGet().apiKey||'').trim();if(!key)return null;
     const t=(j.content||[]).filter(c=>c.type==='text').map(c=>c.text).join('');const m=t.slice(t.indexOf('{'),t.lastIndexOf('}')+1);try{return JSON.parse(m)}catch(e){throw{code:'invalid_json'}}};
   return f}
 
+/* recognition through the online service: the Anthropic key stays on the server (Edge Function «ocr») */
+function sbSample(){if(!SB||!(ROLE==='admin'||ROLE==='accountant'))return null;
+  const f=async()=>{throw{code:'capability_disabled'}};
+  f.limits=async()=>({maxPromptBytes:262144,images:{maxCount:5,maxInputBytes:1e7,mediaTypes:['image/jpeg','image/png','image/webp']}});
+  f.json=async(prompt,o={})=>{if(!navigator.onLine)throw{code:'upstream_error',message:'нет интернета'};
+    const images=[];for(const b of [].concat(o.images||[])){const d=await b2d(b);images.push({media_type:d.slice(5,d.indexOf(';')),data:d.slice(d.indexOf(',')+1)})}
+    const {data,error}=await SB.functions.invoke('ocr',{body:{prompt,images}});
+    if(error){let j=null;try{j=error.context&&await error.context.json()}catch(e){}
+      const c=j&&j.error;throw{code:c==='rate_limited'?'rate_limited':'upstream_error',message:c==='no_key'?'распознавание не настроено: в Supabase не добавлен ключ ANTHROPIC_API_KEY':c==='forbidden'?'распознавание доступно администратору и бухгалтеру':(j&&j.message)||error.message||'сервер распознавания недоступен'}}
+    const t=String(data&&data.text||'');const m=t.slice(t.indexOf('{'),t.lastIndexOf('}')+1);try{return JSON.parse(m)}catch(e){throw{code:'invalid_json'}}};
+  return f}
+
 /* ---------- online mode with roles: admin / accountant / client (Supabase) ---------- */
 const CFG=window.FACTURAS_CONFIG||{};
 const SUPA_ON=!IN_CLAUDE&&!!(CFG.supabaseUrl&&CFG.supabaseAnonKey&&window.supabase);
@@ -641,7 +742,7 @@ async function onSession(session){
   try{localStorage.setItem('facturas-last',JSON.stringify({id:ME.id,email:ME.email,prof}))}catch(e){}
   if(ROLE==='none'){showAuth();$('authFields').hidden=true;$('aOut').hidden=false;$('authSub').textContent='Вы вошли как '+(ME.email||'');$('aMsg').textContent='У этого аккаунта пока нет доступа. Попросите администратора выдать роль.';return}
   $('auth').hidden=true;
-  LS='invoice-app-v1:'+ME.id;hist=[];exps=[];fixed=[];CLAIMS=[];seller={...SELLER0};cfg={mode:'eds'};loadLocal();bootUI();applyRole();initStoreSupa();
+  LS='invoice-app-v1:'+ME.id;hist=[];exps=[];fixed=[];CLAIMS=[];seller={...SELLER0};cfg={mode:'eds'};loadLocal();bootUI();applyRole();initStoreSupa();initOcr();
 }
 async function authStart(){
   $('auth').hidden=false;$('authFields').hidden=true;$('aMsg').textContent='Загрузка…';
@@ -801,12 +902,14 @@ function drawItems(){
    <label>Описание<select data-k="p">${PRESETS.map((p,j)=>`<option value="${j}" ${it.p===j?'selected':''}>${p[0]}</option>`).join('')}<option value="-1" ${it.p===-1?'selected':''}>Своё описание…</option></select></label>
    ${it.p===-1?`<label>По-испански<input data-k="es" value="${esc(it.es)}"></label><label>Перевод<input data-k="tr" value="${esc(it.tr)}" placeholder="на язык перевода"></label>`:''}
    <div class="row3"><label>Цена, €<input data-k="price" inputmode="decimal" value="${it.price||''}" placeholder="0,00"></label><label>Кол-во<input data-k="qty" inputmode="numeric" value="${it.qty}"></label>${S.reg==='rebu'?`<label style="grid-column:1/-1">Цена покупки этой позиции, € (для расчёта маржи, на счёте не печатается)<input data-k="cost" inputmode="decimal" value="${it.cost||''}" placeholder="0,00"></label>`:''}
-   <label>&nbsp;${S.items.length>1?`<button class="btn sm" data-del style="display:block;width:100%;margin-top:4px;min-height:44px">Удалить</button>`:''}</label></div></div>`).join('');
+   <label>&nbsp;${S.items.length>1?`<button class="btn sm" data-del style="display:block;width:100%;margin-top:4px;min-height:44px">Удалить</button>`:''}</label></div>${it.lot?`<span class="lotTag">со склада${it.ref?' · '+esc(it.ref):''} · себестоимость ${money(num(it.lot.amt))}${num(it.price)?' · наценка '+money(num(it.price)*num(it.qty||1)-num(it.lot.amt)):''}</span><div class="hint" style="margin:4px 0 0;font-size:12px">${esc(it.lot.desc||'')}</div>`:''}</div>`).join('');
+  $('addLot').hidden=!!S.issued||ROLE!=='admin'||!exps.some(isPur);
 }
 $('items').addEventListener('input',e=>{const k=e.target.dataset.k;if(!k||k==='p')return;const it=S.items[+e.target.closest('.item').dataset.i];
   it[k]=(k==='price'||k==='qty')?e.target.value:e.target.value;render()});
 $('items').addEventListener('change',e=>{if(e.target.dataset.k!=='p')return;S.items[+e.target.closest('.item').dataset.i].p=+e.target.value;drawItems();render()});
 $('items').addEventListener('click',e=>{if(!e.target.closest('[data-del]'))return;S.items.splice(+e.target.closest('.item').dataset.i,1);drawItems();render()});
+$('addLot').addEventListener('click',()=>pickLots({mode:'invoice'}));
 $('addItem').addEventListener('click',()=>{S.items.push({p:0,es:'',tr:'',qty:1,price:0});drawItems();render()});
 
 function fillForm(){
@@ -815,12 +918,12 @@ function fillForm(){
   document.querySelectorAll('#segPaid button').forEach(x=>x.setAttribute('aria-pressed',String((x.dataset.v==='yes')===S.paid)));
   $('paidBox').hidden=!S.paid;$('dueBox').hidden=S.paid;$('pMethod').value=S.method;$('pDate').value=S.pdate;$('pDue').value=S.due;$('pQr').checked=S.qr;$('pStamp').checked=S.stamp!==false;
   drawItems();clientOpts();
-  const lk=!!S.issued;$('lockBox').hidden=!lk;
+  const lk=!!S.issued;$('lockBox').hidden=!lk;drawCogs();
   document.querySelectorAll('.lockable input,.lockable select,.lockable button,.lockable textarea').forEach(e=>e.disabled=lk);
   $('rectBox').hidden=!S.rect;if(S.rect){$('rReason').value=S.rect.reason||'anul';$('rectInfo').textContent='Исправляет счёт № '+S.rect.num+' от '+fd(S.rect.date)+'. Нумерация — отдельная серия R.'}
   $('bSave').textContent=lk?'Сохранить оплату':'Черновик';$('bIssue').hidden=lk||!$('vAcc').hidden;resetIssue();
   if(ROLE!=='admin'){document.querySelectorAll('#vForm section input,#vForm section select,#vForm section button,#vForm section textarea').forEach(e=>e.disabled=true);$('lockBox').hidden=true;
-    if(S.issued)document.querySelectorAll('#segPaid button,#pMethod,#pDate,#pStamp').forEach(e=>e.disabled=false)}
+    if(S.issued)document.querySelectorAll('#segPaid button,#pMethod,#pDate,#pStamp').forEach(e=>e.disabled=false);$('cogsAdd').disabled=false}
   roleButtons();
 }
 function roleButtons(){if(ROLE==='admin')return;$('bIssue').hidden=true;const acc=!$('vAcc').hidden;$('bNew').hidden=true;$('bSave').hidden=acc||!S.issued;$('bPdf').hidden=acc||!S.issued;if(S.issued)$('bSave').textContent='Сохранить оплату'}
@@ -840,7 +943,7 @@ const bankShown=()=>totals().total>0&&(!S.paid||S.method==='transfer');
 
 function page(L,copy,pn,pc){
   const t=T[L],li=LANGS.indexOf(L),b=S.buyer,tt=totals(),cn=(COUNTRIES[b.country]||[b.country])[li]||'',sc=COUNTRIES.ES[li];
-  const desc=it=>it.p===-1?(copy?(it.tr||it.es):it.es):PRESETS[it.p][1][li];
+  const desc=it=>(it.p===-1?(copy?(it.tr||it.es):it.es):PRESETS[it.p][1][li])+(it.ref?' ('+it.ref+')':'');
   const x=TX[L],rg=regOf(S);
   const vatTxt=rg==='gen'?money(tt.vat):rg==='rebu'?x.rebuIn:money(0)+' ('+t.ex+')';
   const vatLbl=rg==='gen'?t.vat+' 21 %':t.vat;
@@ -899,7 +1002,7 @@ function fit(){document.querySelectorAll('.sheetBox').forEach(bx=>{const pg=bx.f
 const ro=new ResizeObserver(fit);ro.observe($('sheets'));
 
 /* ---------- actions ---------- */
-let flashT;function flash(t,bad){$('msg').textContent=t;$('msg').style.color=bad?'#c23b2a':'';clearTimeout(flashT);flashT=setTimeout(()=>$('msg').textContent='',6000)}
+let flashT;function flash(t,bad){$('msg').textContent=t;$('msg').style.color=bad?'var(--cl)':'';clearTimeout(flashT);flashT=setTimeout(()=>$('msg').textContent='',6000)}
 async function makePdf(){
   if(!window.html2canvas||!window.jspdf)throw new Error('lib');
   const {jsPDF}=window.jspdf;const doc=new jsPDF({unit:'mm',format:'a4',compress:true});
@@ -934,7 +1037,8 @@ async function issue(){
   const d=hist.find(h=>h.num===S.num&&isIssued(h));if(d)throw new Error('номер '+S.num+' уже использован — откройте новый счёт');
   if(!S.buyer.name)throw new Error('укажите покупателя');
   const prev=hist.filter(h=>h.hash).sort((a,b)=>(a.issuedAt||0)-(b.issuedAt||0)).pop();
-  S.issued=true;S.issuedAt=Date.now();S.prevHash=prev?prev.hash:'';S.hash=await sha(chainStr(S));OPEN=S.num}
+  S.issued=true;S.issuedAt=Date.now();S.prevHash=prev?prev.hash:'';S.hash=await sha(chainStr(S));OPEN=S.num;
+  if(S.items.some(i=>i.lot)){const rec=JSON.parse(JSON.stringify(S));setTimeout(()=>lotsOnIssue(rec),400)}}
 $('mkRect').addEventListener('click',()=>{const o=JSON.parse(JSON.stringify(S));const b0=blank();
   S={...b0,lang:o.lang,reg:regOf(o),vat:o.vat,buyer:o.buyer,items:(o.items||[]).map(it=>({...it,qty:-num(it.qty)})),rect:{num:o.num,date:o.date,reason:'anul'},qr:false};
   OPEN=null;numTouched=false;suggestNum();fillForm();render();window.scrollTo(0,0);flash('Исправительный счёт к № '+o.num+' — проверьте суммы и выставьте')});
@@ -1044,11 +1148,12 @@ function renderHist(){
   $('hList').innerHTML=list.map(h=>`<button type="button" class="hrow" data-i="${HLIST.indexOf(h)}"><span><b>${esc(h.num)}</b> · ${esc(h.buyer&&h.buyer.name)}</span><span class="a">${money(h.total||0)}</span><span class="m">${fd(h.date)}</span><span class="tag ${h.paid?'':'u'}">${!isIssued(h)?'Черновик':(/^R/.test(h.num)?'Исправит. · ':'')+(h.paid?'Оплачен':'Не оплачен')}${!h.paid&&claimsFor(h.num).length?' · клиент сообщил об оплате':''}</span></button>`).join('');
   clientOpts();
 }
-$('hList').addEventListener('click',e=>{const r=e.target.closest('.hrow');if(!r)return;const h=HLIST[+r.dataset.i];if(!h)return;
+$('hList').addEventListener('click',e=>{const r=e.target.closest('.hrow');if(!r)return;const h=HLIST[+r.dataset.i];if(h)openRec(h)});
+function openRec(h){
   try{const c=JSON.parse(JSON.stringify(h));const b0=blank();
   S={...b0,...c,buyer:{...b0.buyer,...(c.buyer||{})},items:Array.isArray(c.items)&&c.items.length?c.items:b0.items};S.issued=isIssued(c);
   OPEN=S.num;numTouched=true;view('form');fillForm();render();window.scrollTo(0,0);flash(S.issued?'Открыт выставленный счёт '+S.num:'Открыт черновик '+S.num)}
-  catch(err){flash('Не удалось открыть счёт: '+(err&&err.message||err),1)}});
+  catch(err){flash('Не удалось открыть счёт: '+(err&&err.message||err),1)}}
 function view(v){if(ROLE==='client')v='client';$('vClient').hidden=v!=='client';document.querySelector('.bar').hidden=v==='client';$('vForm').hidden=v!=='form';$('vHist').hidden=v!=='hist';$('vAcc').hidden=v!=='acc';$('tNew').setAttribute('aria-selected',String(v==='form'));$('tHist').setAttribute('aria-selected',String(v==='hist'));$('tAcc').setAttribute('aria-selected',String(v==='acc'));document.querySelectorAll('#bNew,#bSave,#bPdf').forEach(b=>b.hidden=v==='acc');$('bIssue').hidden=v==='acc'||!!S.issued;roleButtons();if(v==='form')requestAnimationFrame(fit)}
 $('tAcc').addEventListener('click',()=>{renderAcc();view('acc');window.scrollTo(0,0)});
 $('tNew').addEventListener('click',()=>{view('form');window.scrollTo(0,0)});$('tHist').addEventListener('click',()=>{renderHist();rShow();view('hist');window.scrollTo(0,0)});
@@ -1075,6 +1180,131 @@ function eT(x){const o=x.orig||'es',b=num(x.base),rate=num(x.vat);
 function amAcc(a,t){if(!a.date||t<a.date)return 0;const c=num(a.cost),k=(FXK[a.cat]||FXK.other||[0,0,10])[2];if(k>=100)return c;
   const end=a.end&&a.end<t?a.end:t;return Math.min(c,r2(c*k/100*(dnum(end)-dnum(a.date)+1)/365))}
 function amIn(a,[f,t]){const prev=new Date(Date.UTC(+f.slice(0,4),+f.slice(5,7)-1,+f.slice(8,10)-1)).toISOString().slice(0,10);return r2(amAcc(a,t)-amAcc(a,prev))}
+/* ---------- warehouse by lots: purchase cost goes to expenses when the goods are sold ---------- */
+const LOTMODE=()=>(cfg.cogs||'lots')==='lots';
+const isPur=x=>x&&x.cat==='goods';
+function lotsOf(x){const cost=eT(x).cost;const raw=Array.isArray(x.lots)&&x.lots.length?x.lots:[{id:'L1',desc:x.desc||x.sup||'Закупка',price:cost,sold:x.sold||[]}];
+  const sp=raw.reduce((a,l)=>a+Math.max(0,num(l.price)),0)||1;let acc=0;
+  return raw.map((l,i)=>{const c=i===raw.length-1?r2(cost-acc):r2(cost*Math.max(0,num(l.price))/sp);acc=r2(acc+c);const sold=(l.sold||[]).filter(Boolean);const s=r2(sold.reduce((a,z)=>a+num(z.amt),0));
+    return{id:l.id,desc:l.desc||'',price:num(l.price),cost:c,sold,soldAmt:s,left:r2(c-s),x}})}
+function allLots(){return exps.filter(isPur).flatMap(lotsOf)}
+function cogsIn(r){let t=0;exps.filter(isPur).forEach(x=>lotsOf(x).forEach(l=>l.sold.forEach(z=>{if(inR(z.date,r))t+=num(z.amt)})));return r2(t)}
+function stockAt(d){let t=0;exps.filter(x=>isPur(x)&&x.date<=d).forEach(x=>lotsOf(x).forEach(l=>{t+=l.cost-l.sold.filter(z=>z.date<=d).reduce((a,z)=>a+num(z.amt),0)}));return r2(t)}
+function soldFor(n){let t=0;const L=[];allLots().forEach(l=>l.sold.forEach(z=>{if(z.num===n){t+=num(z.amt);L.push({l,z})}}));return{t:r2(t),L}}
+/* year figures for IRPF, the same on screen and in the PDF */
+function yearCalc(y){const ys=sums(qRange(y,0)),z=irpf(y,y+'-12-31');let ei,ef;
+  if(LOTMODE()){ei=stockAt((y-1)+'-12-31');ef=stockAt(y+'-12-31')}else{const st=(cfg.stock&&cfg.stock[y])||{};ei=num(st.ei);ef=num(st.ef)}
+  const cons=LOTMODE()?ys.cogs:r2(ys.pur+ei-ef),pre=LOTMODE()?z.I-z.G:z.I-z.G-ei+ef;
+  const dj=cfg.mode==='edn'?0:Math.min(2000,Math.max(0,pre)*djPct(y)/100);let paid=0;for(let i=1;i<=4;i++)paid+=m130(y,i).c07;
+  return{ys,z,ei,ef,cons,pre,dj,net:pre-dj,paid,oth:ys.oth,am:ys.am}}
+/* write-off: a lot (or part of it) sold with an invoice */
+async function writeOff(lid,xid,o){const x=await freshExp(xid);if(!x)return false;
+  if(!Array.isArray(x.lots)||!x.lots.length)x.lots=[{id:'L1',desc:x.desc||x.sup||'Закупка',price:eT(x).cost,sold:x.sold||[]}];delete x.sold;
+  const l=x.lots.find(q=>q.id===lid);if(!l){renderAcc();flash('Список лотов обновился — выберите лот ещё раз',1);return false}if(o.key&&(l.sold||[]).some(z=>z.key===o.key))return true;l.sold=(l.sold||[]).concat({id:'s'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),num:o.num||'',date:o.date,amt:r2(o.amt),note:o.note||'',...(o.key?{key:o.key}:{})});
+  x.saved=Date.now();lsPut({exps});renderAcc();if(!$('vForm').hidden)drawCogs();const ok=await putDoc('expenses',x);if(ok&&!o.quiet)flash('Списано в расходы: '+money(o.amt));return ok}
+async function undoOff(xid,lid,sid){const x=await freshExp(xid);if(!x||!x.lots)return;const l=x.lots.find(q=>q.id===lid);if(!l)return;l.sold=(l.sold||[]).filter(z=>z.id!==sid);x.saved=Date.now();lsPut({exps});renderAcc();if(!$('vForm').hidden)drawCogs();await putDoc('expenses',x)}
+function sellForm(pre){const iss=hist.filter(isIssued).sort((a,b)=>(b.date||'').localeCompare(a.date||'')||String(b.num).localeCompare(String(a.num)));
+  const lots=allLots().filter(l=>l.left>0.004||(pre.lid&&l.id===pre.lid&&l.x.id===pre.xid));
+  if(!lots.length){flash('На складе нет товара: сначала добавьте закупку',1);return}
+  const lo=lots.map(l=>`<option value="${esc(l.x.id+'|'+l.id)}" ${pre.lid===l.id&&pre.xid===l.x.id?'selected':''}>${esc((l.desc||'Лот').slice(0,60))} · ${esc(l.x.sup||'')} ${fd(l.x.date)} · осталось ${money(l.left)}</option>`).join('');
+  const io=`<option value="">Без счёта (продано за наличные, подарок, утеря)</option>`+iss.map(h=>`<option value="${esc(h.num)}" ${pre.num===h.num?'selected':''}>${esc(h.num)} · ${esc(h.buyer&&h.buyer.name||'')} · ${money(recT(h).total)}</option>`).join('');
+  modal('Списать проданный товар со склада',`<form id="slForm" class="pay" style="width:min(520px,100%);margin:auto"><label>Что продано<select id="slLot">${lo}</select></label>
+    <label>По какому счёту<select id="slInv">${io}</select></label><div class="row"><label>Дата<input id="slDate" type="date"></label><label>Списать в расходы, €<input id="slAmt" inputmode="decimal"></label></div>
+    <p class="hint" style="color:#cfd8d3" id="slHint"></p><button class="btn pri" type="submit" style="width:100%">Списать</button></form>`);
+  const upd=()=>{const [xid,lid]=$('slLot').value.split('|'),l=lots.find(q=>q.x.id===xid&&q.id===lid);const h=iss.find(q=>q.num===$('slInv').value);
+    $('slDate').value=h?h.date:($('slDate').value||today());if(!upd.t)$('slAmt').value=String(l.left).replace('.',',');
+    $('slHint').textContent=`Стоимость лота ${money(l.cost)} (цена закупки с комиссией и доставкой), уже списано ${money(l.soldAmt)}. Продали лот частично — впишите только долю его стоимости.`};
+  $('slLot').addEventListener('change',()=>{upd.t=0;upd()});$('slInv').addEventListener('change',upd);$('slAmt').addEventListener('input',()=>upd.t=1);upd();
+  $('slForm').addEventListener('submit',async e=>{e.preventDefault();const [xid,lid]=$('slLot').value.split('|'),l=lots.find(q=>q.x.id===xid&&q.id===lid),a=num($('slAmt').value);
+    if(!(a>0)){flash('Укажите сумму',1);return}if(a>l.left+0.005){flash('Больше, чем осталось у лота: '+money(l.left),1);return}
+    const o={num:$('slInv').value,date:$('slDate').value||today(),amt:a};$('vClose').click();await writeOff(lid,xid,o)})}
+/* invoice form: what was written off for this invoice */
+/* ---------- sheet dialog + lot picker: several warehouse lots into one invoice ---------- */
+const lotNo=l=>((l.desc||'').match(/^Лот\s+(\d+)/)||String(l.id||'').match(/^L(\d{3,})$/)||[])[1]||'';
+const lotTxt=l=>(l.desc||'').replace(/^Лот\s+\d+:\s*/,'')||'Лот';
+function sheet(title,body,foot){$('shT').textContent=title;$('shB').innerHTML=body;$('shF').innerHTML=foot||'';$('sheet').hidden=false;document.body.style.overflow='hidden';setTimeout(()=>{const f=$('shB').querySelector('input,select');f&&f.focus({preventScroll:true})},50)}
+function sheetClose(){$('sheet').hidden=true;$('shB').innerHTML='';$('shF').innerHTML='';document.body.style.overflow=''}
+$('shX').addEventListener('click',sheetClose);$('sheet').addEventListener('click',e=>{if(e.target.id==='sheet')sheetClose()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('sheet').hidden)sheetClose()});
+/* mode: 'invoice' → add lots as invoice positions; 'off' → write off lots for an issued invoice */
+function pickLots(o){o=o||{};const mode=o.mode||'off';
+  const iss=hist.filter(isIssued).sort((a,b)=>(b.date||'').localeCompare(a.date||'')||String(b.num).localeCompare(String(a.num)));
+  const inInv=new Set(mode==='invoice'?S.items.filter(i=>i.lot).map(i=>i.lot.xid+'|'+i.lot.lid):[]);
+  const lots=allLots().filter(l=>l.left>0.004&&!inInv.has(l.x.id+'|'+l.id));
+  if(!lots.length){flash(inInv.size?'Все лоты со склада уже в этом счёте':'На складе нет товара: сначала добавьте закупку',1);return}
+  const SEL=new Map();if(o.xid&&o.lid){const l=lots.find(q=>q.x.id===o.xid&&q.id===o.lid);if(l)SEL.set(o.xid+'|'+o.lid,l.left)}
+  const groups=[];lots.forEach(l=>{let g=groups.find(z=>z.x===l.x);if(!g)groups.push(g={x:l.x,L:[]});g.L.push(l)});groups.sort((a,b)=>b.x.date.localeCompare(a.x.date));
+  const invSel=mode==='off'?`<label class="shInv">По какому счёту продано<select id="pkInv"><option value="">Без счёта (продано за наличные, подарок, утеря)</option>${iss.map(h=>`<option value="${esc(h.num)}" ${o.num===h.num?'selected':''}>${esc(h.num)} · ${fd(h.date)} · ${esc(h.buyer&&h.buyer.name||'')} · ${money(recT(h).total)}</option>`).join('')}</select></label>`:'';
+  sheet(mode==='invoice'?'Добавить в счёт со склада':'Списать проданное со склада',
+    `${invSel}<div class="pkS"><input id="pkQ" type="search" placeholder="Поиск: номер лота, страна, монета…" aria-label="Поиск по складу"></div>
+     <div id="pkL">${groups.map(g=>`<div class="pkG"><div class="pkGH"><b>${esc(g.x.sup||'Закупка')}</b><span>${fd(g.x.date)}${g.x.num?' · счёт '+esc(g.x.num):''} · ${g.L.length} лот.</span></div>
+       ${g.L.map(l=>{const k=g.x.id+'|'+l.id,no=lotNo(l);return`<div class="pk" data-k="${esc(k)}" data-q="${esc((no+' '+lotTxt(l)+' '+(g.x.sup||'')).toLowerCase())}"><label class="pkC"><input type="checkbox" ${SEL.has(k)?'checked':''}><span class="pkNo">${no?'№ '+esc(no):'лот'}</span><span class="pkD">${esc(lotTxt(l))}</span><span class="pkV">${money(l.left)}${l.soldAmt?`<small>из ${money(l.cost)}</small>`:''}</span></label>
+         <div class="pkA" ${SEL.has(k)?'':'hidden'}><label>Себестоимость к списанию, €<input data-amt inputmode="decimal" value="${String(SEL.get(k)??l.left).replace('.',',')}"></label>${mode==='invoice'?`<label>Цена продажи, €<input data-price inputmode="decimal" placeholder="0,00"></label>`:''}</div></div>`}).join('')}</div>`).join('')}</div>`,
+    `<div class="pkSum" id="pkSum"></div><button class="btn" type="button" id="pkCancel">Отмена</button><button class="btn pri" type="button" id="pkGo" disabled>${mode==='invoice'?'Добавить в счёт':'Списать'}</button>`);
+  const pick=k=>lots.find(l=>l.x.id+'|'+l.id===k);
+  const sum=()=>{let n=0,c=0,p=0;$('pkL').querySelectorAll('.pk').forEach(r=>{if(!r.querySelector('input[type=checkbox]').checked)return;n++;c+=num(r.querySelector('[data-amt]').value);const pr=r.querySelector('[data-price]');if(pr)p+=num(pr.value)});
+    $('pkSum').innerHTML=n?`Выбрано: <b>${n}</b> · себестоимость <b>${money(c)}</b>${mode==='invoice'&&p?` · продажа <b>${money(p)}</b> · наценка <b>${money(p-c)}</b>`:''}`:'Отметьте лоты';$('pkGo').disabled=!n};
+  $('pkL').addEventListener('change',e=>{const r=e.target.closest('.pk');if(!r||e.target.type!=='checkbox')return;r.querySelector('.pkA').hidden=!e.target.checked;r.classList.toggle('on',e.target.checked);if(e.target.checked){const a=r.querySelector('[data-price]')||r.querySelector('[data-amt]');setTimeout(()=>a.focus(),0)}sum()});
+  $('pkL').addEventListener('input',sum);
+  $('pkL').querySelectorAll('.pk').forEach(r=>r.classList.toggle('on',r.querySelector('input[type=checkbox]').checked));
+  $('pkQ').addEventListener('input',e=>{const q=e.target.value.trim().toLowerCase();$('pkL').querySelectorAll('.pkG').forEach(g=>{let any=0;g.querySelectorAll('.pk').forEach(r=>{const v=!q||r.dataset.q.includes(q)||r.classList.contains('on');r.hidden=!v;if(v)any=1});g.hidden=!any})});
+  $('pkCancel').addEventListener('click',sheetClose);sum();
+  $('pkGo').addEventListener('click',async()=>{const rows=[...$('pkL').querySelectorAll('.pk')].filter(r=>r.querySelector('input[type=checkbox]').checked);
+    const sel=[];for(const r of rows){const l=pick(r.dataset.k),a=num(r.querySelector('[data-amt]').value);
+      if(!(a>0)){flash('Укажите себестоимость у лота '+(lotNo(l)||''),1);return}if(a>l.left+0.005){flash('У лота '+(lotNo(l)||'')+' осталось только '+money(l.left),1);return}
+      const pr=r.querySelector('[data-price]');sel.push({l,a,price:pr?num(pr.value):0})}
+    if(mode==='invoice'){sheetClose();addLotItems(sel);return}
+    const n=$('pkInv').value,h=iss.find(q=>q.num===n),date=h?h.date:today();sheetClose();
+    let ok=0;for(const z of sel){if(await writeOff(z.l.id,z.l.x.id,{num:n,date,amt:z.a,quiet:1}))ok++}
+    renderAcc();if(!$('vForm').hidden)drawCogs();flash(ok===sel.length?`Списано лотов: ${ok} · ${money(sel.reduce((q,z)=>q+z.a,0))}`:`Списано ${ok} из ${sel.length} — остальные не сохранились, повторите`,ok!==sel.length)})}
+/* lots become invoice positions; their cost is written off when the invoice is issued */
+const guessP=t=>{t=t.toLowerCase();const c=/coin|münz|munt|moned|монет|rupee|dollar|peso|token|reis|shilling|franc|lire|dinar|sen\b|cent/.test(t),b=/note|banknot|billet|notgeld|emergency money|currency|rupiah|exchange|бон|банкнот/.test(t);return c&&b?1:b?0:2};
+function addLotItems(sel){if(S.issued)return;
+  S.items=S.items.filter(it=>it.lot||num(it.price)||it.p===-1&&it.es);
+  sel.forEach(z=>S.items.push({p:guessP(z.l.desc),es:'',tr:'',qty:1,price:z.price||'',cost:z.a,ref:lotNo(z.l)?'lote '+lotNo(z.l):'',lot:{xid:z.l.x.id,lid:z.l.id,amt:z.a,desc:lotTxt(z.l).slice(0,90)}}));
+  if(!S.items.length)S.items.push({p:0,es:'',tr:'',qty:1,price:0});
+  drawItems();render();flash('Добавлено позиций со склада: '+sel.length+(sel.some(z=>!z.price)?' — впишите цены продажи':''))}
+async function lotsOnIssue(rec){const L=(rec.items||[]).filter(i=>i.lot);if(!L.length)return;let ok=0;
+  for(const i of L){if(await writeOff(i.lot.lid,i.lot.xid,{num:rec.num,date:rec.date,amt:num(i.lot.amt),quiet:1,key:rec.num+'|'+i.lot.lid}))ok++}
+  renderAcc();drawCogs();flash(ok===L.length?`Со склада списано лотов: ${ok}`:`Со склада списано ${ok} из ${L.length} лотов — остальные спишите вручную`,ok!==L.length)}
+
+/* ---------- profit and unit economics per order (issued invoice) ---------- */
+function orderEcon(h){const t=recT(h),f=soldFor(h.num),dx=exps.filter(x=>x.ord&&x.ord===h.num&&!isPur(x));
+  const direct=r2(dx.reduce((a,x)=>a+eT(x).cost,0)),rev=t.base,cogs=f.t,gross=r2(rev-cogs),profit=r2(gross-direct);
+  const units=(h.items||[]).reduce((a,i)=>a+Math.max(0,num(i.qty)||0),0)||1,lots=f.L.length;
+  return{h,t,f,dx,rev,cogs,direct,gross,profit,units,lots,margin:rev?profit/rev:0,markup:cogs?gross/cogs:null,roi:cogs+direct?profit/(cogs+direct):null,days:h.paid&&h.pdate?Math.round((new Date(h.pdate)-new Date(h.date))/864e5):null}}
+const pct=v=>v==null||!isFinite(v)?'—':(Math.round(v*1000)/10).toLocaleString('ru-RU')+' %';
+let ORS='date';
+function renderOrders(r,per){const L=hist.filter(h=>isIssued(h)&&inR(h.date,r)).map(orderEcon);
+  const S2={date:(a,b)=>b.h.date.localeCompare(a.h.date)||String(b.h.num).localeCompare(String(a.h.num)),profit:(a,b)=>b.profit-a.profit,margin:(a,b)=>b.margin-a.margin,rev:(a,b)=>b.rev-a.rev}[ORS];L.sort(S2);
+  const T=L.reduce((a,o)=>({rev:a.rev+o.rev,cogs:a.cogs+o.cogs,direct:a.direct+o.direct,profit:a.profit+o.profit,lots:a.lots+o.lots,units:a.units+o.units}),{rev:0,cogs:0,direct:0,profit:0,lots:0,units:0});
+  const noCogs=L.filter(o=>!o.cogs&&o.rev>0).length,best=[...L].sort((a,b)=>b.profit-a.profit)[0];
+  $('orKp').innerHTML=`<div><span>Заказов</span><b>${L.length}</b><small>${per}</small></div><div><span>Выручка без НДС</span><b>${money(T.rev)}</b><small>средний чек ${money(L.length?T.rev/L.length:0)}</small></div>
+    <div><span>Валовая прибыль</span><b>${money(T.rev-T.cogs)}</b><small>наценка ${pct(T.cogs?(T.rev-T.cogs)/T.cogs:null)}</small></div><div><span>Прибыль по заказам</span><b>${money(T.profit)}</b><small>маржа ${pct(T.rev?T.profit/T.rev:null)} · на заказ ${money(L.length?T.profit/L.length:0)}</small></div>`;
+  $('orWarn').innerHTML=noCogs?`<p class="hint" style="color:var(--cl);margin:0 0 10px">У ${noCogs} из ${L.length} заказов не списана себестоимость — их прибыль завышена. Откройте заказ и нажмите «Списать со склада».</p>`:'';
+  $('orList').innerHTML=L.length?`<div class="orH"><span>Заказ</span><span class="r">Выручка</span><span class="r">Себест.</span><span class="r">Прибыль</span><span class="r">Маржа</span></div>`+L.map(o=>`<button class="orR" data-or="${esc(o.h.num)}"><span><b>${esc(o.h.num)}</b><small>${fd(o.h.date)} · ${esc((o.h.buyer&&o.h.buyer.name)||'')}</small></span><span class="r">${money(o.rev)}</span><span class="r ${o.cogs?'':'mu'}">${o.cogs?money(o.cogs):'не списана'}</span><span class="r ${o.profit<0?'neg':''}"><b>${money(o.profit)}</b></span><span class="r"><span class="mbar"><i style="width:${Math.max(0,Math.min(100,o.margin*100))}%"></i></span>${pct(o.rev?o.margin:null)}</span></button>`).join('')+
+    `<div class="orR tot"><span><b>Итого</b><small>${L.length} заказ. · лотов ${T.lots}</small></span><span class="r">${money(T.rev)}</span><span class="r">${money(T.cogs)}</span><span class="r"><b>${money(T.profit)}</b></span><span class="r">${pct(T.rev?T.profit/T.rev:null)}</span></div>`
+    +(best&&best.profit>0?`<p class="hint" style="margin:10px 0 0">Самый прибыльный: ${esc(best.h.num)} — ${money(best.profit)}.${T.direct?` Прямые расходы по заказам: ${money(T.direct)}.`:''}</p>`:''):'<p class="hint">В этом периоде нет выставленных счетов.</p>'}
+function orderSheet(numv){const h=hist.find(q=>q.num===numv);if(!h)return;const o=orderEcon(h),t=o.t;
+  const lines=(h.items||[]).map((it,i)=>{const lot=it.lot,q=num(it.qty)||1,pr=num(it.price)*q,c=lot?num(lot.amt):0;return`<tr><td>${i+1}</td><td>${esc(PRESETS[it.p]?PRESETS[it.p][0]:(it.es||'Позиция'))}${it.ref?' · '+esc(it.ref):''}${lot&&lot.desc?`<small>${esc(lot.desc)}</small>`:''}</td><td class="r">${money(pr)}</td><td class="r">${lot?money(c):'—'}</td><td class="r">${lot?money(pr-c):'—'}</td></tr>`}).join('');
+  const rows=(a,b,v,cl)=>`<div class="ue ${cl||''}"><span>${a}${b?`<small>${b}</small>`:''}</span><span>${v}</span></div>`;
+  sheet('Заказ '+h.num,`<p class="hint" style="margin:0 0 12px">${fd(h.date)} · ${esc(h.buyer&&h.buyer.name||'')} · ${h.paid?'оплачен '+fd(h.pdate)+(o.days!=null?' (через '+o.days+' дн.)':''):'не оплачен'}</p>
+    <div class="ueG">${rows('Сумма счёта','с НДС, к оплате клиентом',money(t.total))+(t.vat?rows('НДС к уплате',t.reg==='rebu'?'REBU: только с маржи':'21 %','− '+money(t.vat)):'')+rows('Выручка','без НДС',money(o.rev),'b')+rows('Себестоимость товара',o.f.L.length?o.f.L.length+' лот. со склада':'не списана','− '+money(o.cogs))+rows('Валовая прибыль','наценка '+pct(o.markup),money(o.gross),'b')+
+      (o.dx.length?o.dx.map(x=>rows(esc(x.sup||CATN[x.cat]||'Расход'),esc(CATN[x.cat]||'')+' · '+fd(x.date),'− '+money(eT(x).cost))).join(''):rows('Прямые расходы','доставка, комиссии площадки… — привяжите их к заказу в «Расходах»','0,00 €'))+
+      rows('Прибыль заказа','маржа '+pct(o.rev?o.margin:null)+' · ROI '+pct(o.roi),money(o.profit),'big '+(o.profit<0?'neg':''))}</div>
+    <h4 class="ueT">Юнит-экономика</h4><div class="ueU">
+      <div><span>Позиций</span><b>${o.units}</b></div><div><span>Выручка на позицию</span><b>${money(o.rev/o.units)}</b></div><div><span>Себестоимость на позицию</span><b>${money(o.cogs/o.units)}</b></div><div><span>Прибыль на позицию</span><b>${money(o.profit/o.units)}</b></div></div>
+    <h4 class="ueT">Позиции</h4><table class="ueL"><thead><tr><th>#</th><th>Что</th><th class="r">Продажа</th><th class="r">Себест.</th><th class="r">Наценка</th></tr></thead><tbody>${lines}</tbody></table>
+    ${o.f.L.length?`<h4 class="ueT">Списано со склада</h4>${o.f.L.map(({l,z})=>rows((lotNo(l)?'№ '+esc(lotNo(l))+' · ':'')+esc(lotTxt(l)).slice(0,70),esc(l.x.sup||'')+' · '+fd(l.x.date),money(z.amt))).join('')}`:''}`,
+    `<button class="btn" type="button" id="orOpen">Открыть счёт</button>${h.items&&!o.f.L.length?'':''}<button class="btn pri" type="button" id="orOff">Списать со склада</button>`);
+  $('orOpen').onclick=()=>{sheetClose();const r=hist.find(q=>q.num===numv);if(r){openRec(r)}};
+  $('orOff').onclick=()=>{sheetClose();pickLots({mode:'off',num:numv})}}
+
+let HIDAT=0;document.addEventListener('visibilitychange',()=>{if(document.hidden){HIDAT=Date.now();return}if(HIDAT&&Date.now()-HIDAT>30000&&$('expForm').hidden&&$('viewer').hidden){HIDAT=0;initStore()}});
+function drawCogs(){const b=$('cogsBox');if(!b)return;const show=!!S.issued&&ROLE!=='client';b.hidden=!show;if(!show)return;
+  const f=soldFor(S.num),t=recT(S).total;
+  $('cogsInfo').innerHTML=f.L.length?f.L.map(({l,z})=>`<div class="ln"><span>${esc(l.desc||'Лот')} <small style="color:var(--mute)">· ${esc(l.x.sup||'')} ${fd(l.x.date)}</small></span><span class="a">${money(z.amt)}</span></div>`).join('')+`<p class="hint" style="margin:6px 0 0">Себестоимость ${money(f.t)} · <button class="link" type="button" data-econ="${esc(S.num)}">Экономика заказа →</button></p>`:'<p class="hint" style="margin:0">Со склада по этому счёту ещё ничего не списано.</p>'}
+
 function sums(r){
   const inv=hist.filter(h=>isIssued(h)&&inR(h.date,r)),ex=exps.filter(x=>inR(x.date,r)),fx=fixed.filter(a=>a.date&&a.date<=r[1]);
   const o={inc:0,b01:0,c03:0,rb:0,rc:0,c59:0,c60:0,b10:0,c11:0,b28:0,c29:0,b30:0,c31:0,exp:0,am:0,inv,ex,e349:{},a349:{}};
@@ -1083,10 +1313,13 @@ function sums(r){
     else if(g==='rebu'){const bb=r2(t.margin-t.vat);o.b01+=bb;o.c03+=t.vat;o.rb+=bb;o.rc+=t.vat}
     else if(g==='eu'){o.c59+=t.base;const k=(h.buyer&&h.buyer.vat||'').replace(/\s/g,'').toUpperCase()||(h.buyer&&h.buyer.name)||'?';(o.e349[k]=o.e349[k]||{v:k,n:h.buyer&&h.buyer.name,b:0}).b+=t.base}
     else if(g==='exp')o.c60+=t.base});
-  ex.forEach(x=>{const t=eT(x);o.exp+=t.cost;
+  o.pur=0;o.oth=0;o.npur=0;
+  const LM=LOTMODE();
+  ex.forEach(x=>{const t=eT(x);if(x.cat==='goods'){o.pur+=t.cost;o.npur++;if(!LM)o.exp+=t.cost}else{o.oth+=t.cost;o.exp+=t.cost}
     if(t.o==='es'&&t.ded){o.b28+=t.base;o.c29+=t.ded}
     if(t.o==='eu'){o.b10+=t.base;o.c11+=t.aic;const k=(x.nif||'').replace(/\s/g,'').toUpperCase()||x.sup||'?';(o.a349[k]=o.a349[k]||{v:k,n:x.sup,b:0}).b+=t.base}});
   fixed.forEach(a=>{o.am+=amIn(a,r);if(inR(a.date,r)&&num(a.vat)>0){o.b30+=num(a.cost);o.c31+=r2(num(a.cost)*num(a.vat)/100)}});
+  o.cogs=LM?cogsIn(r):0;o.exp=r2(o.exp+o.cogs);
   o.ivaOut=r2(o.c03+o.c11);o.ivaIn=r2(o.c29+o.c31+o.c11);o.r303=r2(o.ivaOut-o.ivaIn);
   return o}
 const djPct=y=>{const v=cfg.dj&&cfg.dj[y];return v!=null&&v!==''?num(v):(y<=2024?7:5)};
@@ -1105,12 +1338,12 @@ function renderAcc(){
   $('aYear').innerHTML=[...years].sort((a,b)=>b-a).map(y=>`<option ${y===AY?'selected':''}>${y}</option>`).join('');
   document.querySelectorAll('#aQ button').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.q===AQ)));
   document.querySelectorAll('#aSub button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.s===ASUB)));
-  document.querySelectorAll('#vAcc section[data-p]').forEach(p=>p.hidden=p.dataset.p!==ASUB);
+  document.querySelectorAll('#vAcc section[data-p]').forEach(p=>p.hidden=p.dataset.p!==(ASUB==='pu'?'ex':ASUB));
   const r=qRange(AY,AQ),s=sums(r),cost=s.exp+s.am,profit=s.inc-cost;
   const iss=hist.filter(isIssued),owe=h=>r2(recT(h).total+iss.filter(x=>x.rect&&x.rect.num===h.num).reduce((a,x)=>a+recT(x).total,0));
   const unpaid=iss.filter(h=>!h.paid&&!h.rect&&owe(h)>0),debt=unpaid.reduce((a,h)=>a+owe(h),0),ty=today(),over=unpaid.filter(h=>h.due&&h.due<ty).length;
   const per=AQ?['I','II','III','IV'][AQ-1]+' кв. '+AY:AY+' год';
-  $('aKp').innerHTML=`<div><span>Доходы · ${per}</span><b>${money(s.inc)}</b><small>без НДС · счетов: ${s.inv.length}</small></div><div><span>Расходы</span><b>${money(cost)}</b><small>${s.am?'вкл. амортизацию '+money(s.am):'записей: '+s.ex.length}</small></div><div class="hl"><span>Прибыль до налогов</span><b>${money(profit)}</b><small>доходы − расходы</small></div><div><span>Клиенты должны</span><b>${money(debt)}</b><small>неоплачено: ${unpaid.length}${over?` · <span class="over">просрочено ${over}</span>`:''}</small></div>`;
+  $('aKp').innerHTML=`<div><span>Доходы · ${per}</span><b>${money(s.inc)}</b><small>без НДС · счетов: ${s.inv.length}</small></div>${LOTMODE()?`<div><span>Себестоимость проданного</span><b>${money(s.cogs)}</b><small>закуплено за период: ${money(s.pur)}</small></div>`:`<div><span>Закупки товара</span><b>${money(s.pur)}</b><small>для продажи · записей: ${s.npur}</small></div>`}<div><span>Прочие расходы</span><b>${money(s.oth+s.am)}</b><small>${s.am?'вкл. амортизацию '+money(s.am):'записей: '+(s.ex.length-s.npur)}</small></div><div class="hl"><span>Прибыль до налогов</span><b>${money(profit)}</b><small>доходы − расходы</small></div><div><span>Клиенты должны</span><b>${money(debt)}</b><small>неоплачено: ${unpaid.length}${over?` · <span class="over">просрочено ${over}</span>`:''}</small></div>`;
   /* 303 */
   $('aTaxH').textContent='Модель 303 — НДС · '+per;
   let t3=tr('Начислено 21 % <small>casillas 01–03</small>','база '+money(s.b01)+(s.rb?' · в т. ч. маржа REBU '+money(s.rb):''),money(s.c03));
@@ -1132,8 +1365,22 @@ function renderAcc(){
   $('aInv').innerHTML=inv.length?inv.map(h=>{const t=recT(h),o=!h.paid&&h.due&&h.due<ty;return`<div class="ln"><span><b>${esc(h.num)}</b> · ${esc(h.buyer&&h.buyer.name)}</span><span class="a">${money(t.total)}</span><span class="m">${fd(h.date)} · ${({eu:'ЕС 0 %',gen:'НДС 21 %',rebu:'REBU',exp:'экспорт'})[t.reg]}${h.paid?' · оплачен '+fd(h.pdate):h.due?` · <span class="${o?'over':''}">срок ${fd(h.due)}</span>`:''}${claimTxt(h)}</span><span class="x">${h.paid||t.total<=0||owe(h)<=0?'<span class="tag">'+(t.total<0?'Исправит.':owe(h)<=0&&!h.paid?'Отменён':'Оплачен')+'</span>':`<button class="btn sm" data-pay="${esc(h.num)}">Отметить оплату</button>`}</span></div>`}).join(''):'<p class="hint">Выставленных счетов за этот период нет.</p>';
   $('aDue').innerHTML=deadlines().map(d=>`<div class="dl"><b>${fd(d.d)}</b><span>${esc(d.t)}</span><span class="d ${d.n<=10?'over':''}">${d.n===0?'сегодня':'через '+d.n+' дн.'}</span></div>`).join('');
   /* expenses */
-  const ex=[...s.ex].sort((a,b)=>b.date.localeCompare(a.date));
-  $('aExp').innerHTML=ex.length?ex.map(x=>{const t=eT(x);return`<div class="ln ed" data-e="${esc(x.id)}"><span><b>${esc(x.sup||CATN[x.cat]||'Расход')}</b>${docsOf(x).length?' 📎'+(docsOf(x).length>1?docsOf(x).length:''):''}</span><span class="a">${money(t.total)}</span><span class="m">${fd(x.date)} · ${esc(CATN[x.cat]||'')}${x.desc?' · '+esc(x.desc):''}</span><span class="m" style="text-align:right">${t.o==='eu'?'ЕС, самоначисл. '+money(t.aic):t.o==='rebu'?'REBU':t.o==='priv'?'без НДС':t.vat?'НДС '+money(t.vat):'без НДС'}</span></div>`}).join(''):'<p class="hint">Добавьте покупки товара, комиссии, взносы RETA, услуги гестора — они уменьшают налоги.</p>';
+  if(ASUB==='or')renderOrders(r,per);
+  const PU=ASUB==='pu',ex=s.ex.filter(x=>(x.cat==='goods')===PU).sort((a,b)=>b.date.localeCompare(a.date));
+  $('exH').textContent=(PU?'Закупки товара · ':'Прочие расходы · ')+per+(ex.length?' · '+money(ex.reduce((a,x)=>a+eT(x).cost,0)):'');$('puStock').hidden=!PU;
+  if(PU){if(LOTMODE()){const r0=qRange(AY,AQ),d0=new Date(r0[0]+'T12:00:00');d0.setDate(d0.getDate()-1);const bd=d0.toISOString().slice(0,10);
+      $('puH').textContent='Склад';$('puSell').hidden=false;
+      $('aPuSum').innerHTML=`<table class="tx">${tr('Остаток на '+fd(r0[0]),'по цене покупки',money(stockAt(bd)))+tr('Закуплено за период','записей: '+s.npur,'+ '+money(s.pur))+tr('Продано — списано в расходы','себестоимость проданного','− '+money(s.cogs))+tr('Остаток на '+fd(r0[1]>today()?today():r0[1]),'',money(stockAt(r0[1]>today()?today():r0[1])),'big')}</table>`;
+      const L=allLots().filter(l=>l.left>0.004||SHOWSOLD),G=[];L.forEach(l=>{let g=G.find(z=>z.x===l.x);if(!g)G.push(g={x:l.x,L:[]});g.L.push(l)});G.sort((p,q)=>q.x.date.localeCompare(p.x.date));
+      const ql=(WHQ||'').toLowerCase(),nAll=allLots().filter(l=>l.left>0.004).length;
+      $('aLots').innerHTML=`<div class="whS"><input id="whQ" type="search" placeholder="Поиск по складу: номер лота, страна, монета…" value="${esc(WHQ||'')}" aria-label="Поиск по складу"></div><p class="hint" style="margin:0 0 4px">На складе лотов: ${nAll}. Чтобы продать несколько лотов одним счётом, в счёте нажмите «Со склада».</p>`+
+        (G.length?G.map(g=>{const rows=g.L.filter(l=>!ql||(lotNo(l)+' '+lotTxt(l)+' '+(g.x.sup||'')).toLowerCase().includes(ql));if(!rows.length)return'';const gl=g.L.reduce((q,l)=>q+l.left,0);
+          return`<div class="whG"><div class="whGH"><span><b>${esc(g.x.sup||'Закупка')}</b> · ${fd(g.x.date)}${g.x.num?' · счёт '+esc(g.x.num):''}</span><span>на складе ${money(gl)}</span></div>${rows.map(l=>{const pc=l.cost?Math.min(100,Math.max(0,l.soldAmt/l.cost*100)):0,no=lotNo(l);
+            return`<div class="wl ${l.left>0.004?'':'sold'}"><span class="pkNo">${no?'№ '+esc(no):'лот'}</span><span class="pkD">${esc(lotTxt(l))}</span><span class="wv">${l.left>0.004?money(l.left):'продан'}<small>стоимость ${money(l.cost)}</small></span>${l.soldAmt?`<span class="wbar" title="списано ${money(l.soldAmt)}"><i style="width:${pc}%"></i></span>`:''}
+            <span class="lact">${l.sold.map(z=>`<button class="link" style="font-size:13px" data-undo="${esc(l.x.id+'|'+l.id+'|'+z.id)}" title="${esc((z.num?'счёт '+z.num:'без счёта')+', '+fd(z.date)+', '+money(z.amt))}">Отменить списание</button>`).slice(-1).join('')}${l.left>0.004?`<button class="link" data-sell="${esc(l.x.id+'|'+l.id)}">Списать продажу</button>`:''}</span></div>`}).join('')}</div>`}).join('')||'<p class="hint">Ничего не найдено.</p>':'<p class="hint">На складе пусто.</p>')+`<p style="margin:10px 0 0"><button class="link" id="lotAll">${SHOWSOLD?'Скрыть проданные лоты':'Показать и проданные лоты'}</button></p>`}
+    else{const ys0=sums(qRange(AY,0)),st0=(cfg.stock&&cfg.stock[AY])||{},ei0=num(st0.ei),ef0=num(st0.ef);$('puH').textContent='Товар за год';$('puSell').hidden=true;$('aLots').innerHTML='';
+    $('aPuSum').innerHTML=`<table class="tx">${tr('Остаток на 1 января '+AY,'по цене покупки',money(ei0))+tr('Закуплено за '+AY,'записей: '+ys0.npur,'+ '+money(ys0.pur))+tr('Остаток на 31 декабря '+AY,ef0?'по цене покупки':'не указан','− '+money(ef0))+tr('Себестоимость проданного','идёт в расходы года для IRPF',money(ei0+ys0.pur-ef0),'big')}</table><p class="hint">Остатки вносятся в «Данные → Настройки учёта». Закупки отдельно показываются в отчётах и в налоговом PDF; НДС по ним считается как обычно.</p>`}}
+  $('aExp').innerHTML=ex.length?ex.map(x=>{const t=eT(x);return`<div class="ln ed" data-e="${esc(x.id)}"><span><b>${esc(x.sup||CATN[x.cat]||'Расход')}</b>${docsOf(x).length?' 📎'+(docsOf(x).length>1?docsOf(x).length:''):''}</span><span class="a">${money(t.total)}</span><span class="m">${fd(x.date)} · ${esc(CATN[x.cat]||'')}${x.desc?' · '+esc(x.desc):''}</span><span class="m" style="text-align:right">${PU&&LOTMODE()?(()=>{const lf=lotsOf(x).reduce((a,l)=>a+l.left,0);return(lf>0.004?'на складе '+money(lf):'всё продано')+' · '})():''}${t.o==='eu'?'ЕС, самоначисл. '+money(t.aic):t.o==='rebu'?'REBU':t.o==='priv'?'без НДС':t.vat?'НДС '+money(t.vat):'без НДС'}</span></div>`}).join(''):(PU?'<p class="hint">Здесь — покупки монет и банкнот для перепродажи: аукционы, дилеры, частные лица.</p>':'<p class="hint">Комиссии, доставка, взносы RETA, гестор, поездки — всё, кроме закупки товара.</p>');
   $('supList').innerHTML=[...new Set(exps.map(x=>x.sup).filter(Boolean))].map(v=>`<option value="${esc(v)}">`).join('');
   /* fixed assets */
   const ye=AY+'-12-31';
@@ -1142,13 +1389,12 @@ function renderAcc(){
   const e=Object.values(s.e349),a=Object.values(s.a349);
   $('a349').innerHTML=(e.length||a.length)?[...e.map(c=>[c,'E']),...a.map(c=>[c,'A'])].map(([c,k])=>`<div class="ln"><span><b>${esc(c.v)}</b> · ключ ${k}</span><span class="a">${money(c.b)}</span><span class="m">${esc(c.n||'')} · ${k==='E'?'продажа':'покупка'}</span></div>`).join('')+`<p class="hint">Период: ${per}. Срок — вместе с 303.</p>`:'<p class="hint">В этом периоде операций с фирмами из ЕС нет — 349 не подаётся.</p>';
   /* year: 390 + 347 + IRPF */
-  const ys=sums(qRange(AY,0)),z=irpf(AY,AY+'-12-31'),st=(cfg.stock&&cfg.stock[AY])||{},ei=num(st.ei),ef=num(st.ef);
-  const pre=z.I-z.G-ei+ef,dj=cfg.mode==='edn'?0:Math.min(2000,Math.max(0,pre)*djPct(AY)/100),net=pre-dj;let paid=0;for(let i=1;i<=4;i++)paid+=m130(AY,i).c07;
+  const YC=yearCalc(AY),{ys,z,ei,ef,dj,net,paid}=YC;const st=(cfg.stock&&cfg.stock[AY])||{};
   const cp={};iss.filter(h=>inR(h.date,qRange(AY,0))&&h.buyer&&h.buyer.country==='ES'&&regOf(h)!=='eu').forEach(h=>{const k=(h.buyer.vat||h.buyer.name);(cp[k]=cp[k]||{k,n:h.buyer.name,t:0,w:'клиент'}).t+=recT(h).total});
   exps.filter(x=>inR(x.date,qRange(AY,0))&&(x.orig||'es')==='es'&&x.nif).forEach(x=>{const k=x.nif.toUpperCase();(cp[k]=cp[k]||{k,n:x.sup,t:0,w:'поставщик'}).t+=eT(x).total});
   const l347=Object.values(cp).filter(c=>Math.abs(c.t)>3005.06);
   $('aYearRep').innerHTML=`<table class="tx">${tr('390 — НДС за год','сумма четырёх 303',money(ys.r303))+tr('Продажи в ЕС за год','',money(ys.c59))}
-   <tr class="hd"><td colspan="2">IRPF за ${AY} (оценка для Renta)</td></tr>${tr('Доходы','',money(z.I))+tr('Расходы и амортизация','',money(z.G))+(ei||ef?tr('Изменение остатка товара','на 1.01: '+money(ei)+' · на 31.12: '+money(ef),money(ef-ei)):'')+(dj?tr('Difícil justificación',djPct(AY)+' %, не более 2000 €','− '+money(dj)):'')+tr('Чистый доход от деятельности','',money(net),'big')+tr('Авансы 130 за год','вычитаются в Renta',money(paid))}</table>
+   <tr class="hd"><td colspan="2">IRPF за ${AY} (оценка для Renta)</td></tr>${tr('Доходы','',money(z.I))+tr('Закупки товара','',money(ys.pur))+(ei||ef?tr('Изменение остатка товара','на 1.01: '+money(ei)+' · на 31.12: '+money(ef)+(LOTMODE()?' (по складу)':''),money(ef-ei)):'')+tr('Себестоимость проданного',LOTMODE()?'списано со склада при продажах':'закупки + остаток на 1.01 − на 31.12',money(YC.cons))+tr('Прочие расходы и амортизация','',money(YC.oth+YC.am))+(dj?tr('Difícil justificación',djPct(AY)+' %, не более 2000 €','− '+money(dj)):'')+tr('Чистый доход от деятельности','',money(net),'big')+tr('Авансы 130 за год','вычитаются в Renta',money(paid))}</table>
    <p class="hint">347: ${l347.length?'нужно подать — '+l347.map(c=>esc(c.n||c.k)+' ('+c.w+', '+money(c.t)+')').join('; '):'испанских контрагентов с оборотом больше 3005,06 € нет, подавать не нужно.'}</p>`;
   /* checks */
   const yi=iss.filter(h=>h.date&&h.date.slice(0,4)===String(AY)),ser={};yi.forEach(h=>{const m=String(h.num).match(/^(R?)(\d+)(.*)$/);if(!m)return;(ser[m[1]+m[3]]=ser[m[1]+m[3]]||[]).push({n:+m[2],h})});
@@ -1159,7 +1405,7 @@ function renderAcc(){
   $('aChk').innerHTML=`<p class="hint" style="margin:0">${msgs.length?msgs.join('<br>'):`<span class="ok">Нумерация за ${AY} без пропусков, даты по порядку.</span>`}${dr?`<br>Черновиков: ${dr} — в учёт не входят.`:''}</p>`;
   const seedNeeds=x=>{const h=hist.find(y=>y.num===x.num);return !h||(x.paid&&!h.paid)};const miss=SEED.filter(x=>x.manual&&seedNeeds(x));$('aImp').hidden=ASUB!=='ov'||!miss.length||ROLE!=='admin';$('aImpTxt').textContent=miss.map(x=>'Счёт '+x.num+' ('+(x.buyer&&x.buyer.name||'')+', '+money(x.total||0)+')').join('; ')+' — нет в учёте или не отмечены как оплаченные.';$('aKp').hidden=ASUB!=='ov';
   /* settings */
-  if(document.activeElement&&!document.activeElement.closest('#vAcc section[data-p=st]')){$('cMode').value=cfg.mode||'eds';$('cDj').value=String(djPct(AY)).replace('.',',');$('cEi').value=st.ei||'';$('cEf').value=st.ef||''}
+  if(document.activeElement&&!document.activeElement.closest('#vAcc section[data-p=st]')){$('cMode').value=cfg.mode||'eds';$('cCogs').value=cfg.cogs||'lots';$('cStockRow').hidden=$('cStockHint').hidden=LOTMODE();$('cDj').value=String(djPct(AY)).replace('.',',');$('cEi').value=st.ei||'';$('cEf').value=st.ef||''}
 }
 $('aYear').addEventListener('change',e=>{AY=+e.target.value;renderAcc()});
 $('aQ').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;AQ=+b.dataset.q;renderAcc()});
@@ -1169,10 +1415,17 @@ async function saveRec(rec){
   hist=hist.filter(h=>h.num!==rec.num).concat(rec);lsPut({hist});
   if(store){try{await store.collection('invoices').doc(rec.num.replace(/[^\w.~:@+-]/g,'_')||'x').set(rec)}catch(e){flash('Сохранено только в этом браузере',1)}}
   renderHist()}
-async function putDoc(col,x){if(store){try{await store.collection(col).doc(x.id).set(x)}catch(e){flash('Сохранено только в этом браузере',1)}}}
+async function putDoc(col,x){if(!store)return true;const ref=store.collection(col).doc(x.id);
+  try{await ref.set(x);return true}catch(e){/* the record changed elsewhere: read it again, then write */
+    try{await ref.get();await ref.set(x);return true}catch(e2){flash('Не сохранилось на сервере — обновите приложение и повторите',1);return false}}}
+/* the newest copy of one record from the server */
+async function freshExp(id){if(store){try{const d=await store.collection('expenses').doc(id).get();if(d&&d.exists){const r=d.data();if(r&&r.id){exps=exps.filter(z=>z.id!==id).concat(r);lsPut({exps});return r}}}catch(e){}}return exps.find(z=>z.id===id)}
 async function delDoc(col,id){if(store){try{await store.collection(col).doc(id).delete()}catch(e){}}}
 let cfgT;function saveCfg(){lsPut({cfg});clearTimeout(cfgT);cfgT=setTimeout(saveSeller,700)}
 $('cMode').addEventListener('change',e=>{cfg.mode=e.target.value;saveCfg();renderAcc()});
+$('cCogs').addEventListener('change',e=>{cfg.cogs=e.target.value;saveCfg();renderAcc()});
+$('cogsAdd').addEventListener('click',()=>pickLots({mode:'off',num:S.num}));
+$('cogsInfo').addEventListener('click',e=>{const b=e.target.closest('[data-econ]');if(b)orderSheet(b.dataset.econ)});
 $('cDj').addEventListener('change',e=>{cfg.dj={...(cfg.dj||{}),[AY]:e.target.value.trim()===''?'':num(e.target.value)};saveCfg();renderAcc()});
 ['cEi','cEf'].forEach(id=>$(id).addEventListener('change',e=>{cfg.stock={...(cfg.stock||{})};cfg.stock[AY]={...(cfg.stock[AY]||{}),[id==='cEi'?'ei':'ef']:num(e.target.value)};saveCfg();renderAcc()}));
 /* mark paid */
@@ -1183,7 +1436,7 @@ $('aInv').addEventListener('click',async e=>{const b=e.target.closest('[data-pay
   await saveRec(rec);renderAcc();flash('Счёт '+rec.num+' отмечен оплаченным')});
 /* expenses */
 function eMode(){const o=$('eOrig').value,cur=$('eCur').value;$('eFxL').hidden=cur==='EUR';$('eVatL').hidden=o==='rebu'||o==='priv';$('eDedL').hidden=o!=='es';
-  const u=cur==='EUR'?'€':cur;$('eBaseL').firstChild.textContent=(o==='es'?'Сумма без НДС, ':o==='eu'?'Сумма по счёту (без НДС), ':'Сумма, ')+u;eSum()}
+  lotRowsDraw();$('eOrdL').hidden=$('eCat').value==='goods';const u=cur==='EUR'?'€':cur;$('eBaseL').firstChild.textContent=(o==='es'?'Сумма без НДС, ':o==='eu'?'Сумма по счёту (без НДС), ':'Сумма, ')+u;eSum()}
 function eBaseEur(){const a=num($('eBase').value),c=$('eCur').value,fx=num($('eFx').value);return c==='EUR'?a:fx>0?r2(a/fx):0}
 function eSum(){const t=eT({orig:$('eOrig').value,base:eBaseEur(),vat:$('eVat').value,ded:$('eDed').checked});const fxn=$('eCur').value!=='EUR'?(num($('eFx').value)>0?'В евро: '+money(t.base)+' без НДС. ':'Укажите курс ЕЦБ на дату счёта (ecb.europa.eu). '):'';
   $('eSum').textContent=fxn+(t.o==='eu'?`Самоначисление НДС ${money(t.aic)} — начисляется и сразу вычитается, к уплате 0. В расходы ${money(t.cost)}. Попадёт в 349 (ключ A).`:`Итого ${money(t.total)} · в расходы ${money(t.cost)}${t.ded?' · к вычету НДС '+money(t.ded):''}`)}
@@ -1191,19 +1444,42 @@ function eSum(){const t=eT({orig:$('eOrig').value,base:eBaseEur(),vat:$('eVat').
 $('eCur').addEventListener('change',eMode);
 $('eOrig').addEventListener('change',eMode);
 $('eCat').addEventListener('change',()=>{if(['reta','tax'].includes($('eCat').value)){$('eOrig').value='priv';eMode()}});
+let LROWS=[],SHOWSOLD=false,WHQ='';
+$('puSell').addEventListener('click',()=>pickLots({mode:'off'}));
+$('orList').addEventListener('click',e=>{const b=e.target.closest('[data-or]');if(b)orderSheet(b.dataset.or)});
+$('orSort').addEventListener('change',e=>{ORS=e.target.value;renderAcc()});
+$('orCsv').addEventListener('click',async()=>{const r=qRange(AY,AQ);const L=hist.filter(h=>isIssued(h)&&inR(h.date,r)).map(orderEcon).sort((a,b)=>a.h.date.localeCompare(b.h.date));
+  const rows=[['Fecha','Factura','Cliente','NIF-IVA','Ingreso (base)','IVA','Coste mercaderias','Gastos directos','Beneficio','Margen %','Lotes','Unidades']].concat(L.map(o=>[o.h.date,o.h.num,o.h.buyer&&o.h.buyer.name||'',o.h.buyer&&o.h.buyer.vat||'',cn(o.rev),cn(o.t.vat),cn(o.cogs),cn(o.direct),cn(o.profit),o.rev?cn(o.margin*100):'',o.lots,o.units]));
+  try{const x=await outFile(new Blob(['\ufeff'+rows.map(r=>r.map(v=>{v=String(v??'');return/[;"\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}).join(';')).join('\r\n')],{type:'text/csv'}),'Beneficio_por_pedido_'+perF()+'.csv','text/csv');flash(x==='cancel'?'Отменено':'Таблица скачана')}catch(err){aErr(err)}});
+$('aLots').addEventListener('input',e=>{if(e.target.id!=='whQ')return;WHQ=e.target.value;clearTimeout(WHQ.t);const pos=e.target.selectionStart;window.clearTimeout(window.__whT);window.__whT=setTimeout(()=>{renderAcc();const q=$('whQ');if(q){q.focus();try{q.setSelectionRange(pos,pos)}catch(x){}}},300)});
+$('aLots').addEventListener('click',e=>{const b=e.target.closest('[data-sell]');if(b){const [xid,lid]=b.dataset.sell.split('|');pickLots({mode:'off',xid,lid});return}const u=e.target.closest('[data-undo]');if(u){const [xid,lid,sid]=u.dataset.undo.split('|');if(u.dataset.c!=='1'){u.dataset.c='1';u.textContent='Точно отменить?';setTimeout(()=>{u.dataset.c='';u.textContent='Отменить списание'},4000);return}undoOff(xid,lid,sid).then(()=>flash('Списание отменено'));return}if(e.target.id==='lotAll'){SHOWSOLD=!SHOWSOLD;renderAcc()}});
+function lotRowsDraw(){const cat=$('eCat').value;$('eLots').hidden=cat!=='goods';if(cat!=='goods')return;
+  const cost=eT({orig:$('eOrig').value,base:eBaseEur(),vat:$('eVat').value,ded:$('eDed').checked}).cost,sp=LROWS.reduce((a,l)=>a+Math.max(0,num(l.price)),0);
+  $('eLotRows').innerHTML=LROWS.map((l,i)=>{const c=sp?r2(cost*Math.max(0,num(l.price))/sp):0,so=r2((l.sold||[]).reduce((a,z)=>a+num(z.amt),0));
+    return`<div class="lr" data-i="${i}"><input data-f="desc" value="${esc(l.desc||'')}" placeholder="Лот ${i+1}: что это" aria-label="Лот ${i+1}"><input data-f="price" inputmode="decimal" value="${l.price!==''&&l.price!=null?esc(String(l.price).replace('.',',')):''}" placeholder="Цена" aria-label="Цена лота ${i+1}"><button type="button" class="btn sm" data-del="${i}" ${so?'disabled title="По лоту уже есть продажи"':''} aria-label="Удалить лот">×</button><small>себестоимость ${money(c)}${so?' · списано '+money(so):''}</small></div>`}).join('')}
+$('eLotAdd').addEventListener('click',()=>{LROWS.push({id:'L'+Date.now().toString(36)+LROWS.length,desc:'',price:'',sold:[]});lotRowsDraw();const r=$('eLotRows').lastElementChild;r&&r.querySelector('input').focus()});
+$('eLotRows').addEventListener('input',e=>{const r=e.target.closest('[data-i]');if(!r)return;const l=LROWS[+r.dataset.i];l[e.target.dataset.f]=e.target.dataset.f==='price'?e.target.value:e.target.value;clearTimeout(lotRowsDraw.t);lotRowsDraw.t=setTimeout(()=>{const a=document.activeElement,i=a&&a.closest('[data-i]')?.dataset.i,f=a&&a.dataset.f,pos=a&&a.selectionStart;lotRowsDraw();if(i!=null){const n=$('eLotRows').querySelector(`[data-i="${i}"] [data-f="${f}"]`);if(n){n.focus();try{n.setSelectionRange(pos,pos)}catch(x){}}}},600)});
+$('eLotRows').addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(!b)return;LROWS.splice(+b.dataset.del,1);lotRowsDraw()});
 function eFill(x){EDIT=x?x.id:null;$('eDate').value=x?x.date:today();$('eCat').value=x?x.cat:'goods';$('eOrig').value=x?x.orig||'es':'es';$('eSup').value=x?x.sup||'':'';$('eNif').value=x?x.nif||'':'';$('eNum').value=x?x.num||'':'';$('eDesc').value=x?x.desc||'':'';$('eCur').value=x&&x.cur||'EUR';$('eFx').value=x&&x.fx?String(x.fx).replace('.',','):'';$('eBase').value=x?String(x.cur&&x.cur!=='EUR'?x.amt:x.base).replace('.',','):'';$('eVat').value=x?String(x.vat||21):'21';$('eDed').checked=x?x.ded!==false:true;$('eFile').value='';$('eCam').value='';
   PEND=docsOf(x).map(d=>({...d}));NEW=[];GONE=[];AUTO=false;if(OCRC)OCRC.abort();$('eOcrSt').hidden=true;document.querySelectorAll('#expForm .ocr').forEach(e=>e.classList.remove('ocr'));drawAtt();$('eEnh').checked=true;
+  $('eOrd').innerHTML='<option value="">— не привязан —</option>'+hist.filter(isIssued).sort((a,b)=>(b.date||'').localeCompare(a.date||'')).map(h=>`<option value="${esc(h.num)}">${esc(h.num)} · ${fd(h.date)} · ${esc(h.buyer&&h.buyer.name||'')}</option>`).join('');$('eOrd').value=x&&x.ord||'';
+  LROWS=x&&Array.isArray(x.lots)?JSON.parse(JSON.stringify(x.lots)).map(l=>({...l,price:l.price})):[];
   $('eDel').hidden=!x;$('expForm').hidden=false;eMode()}
-$('aAddExp').addEventListener('click',()=>eFill(null));
+$('aAddExp').addEventListener('click',()=>{eFill(null);$('eCat').value=ASUB==='pu'?'goods':'other';eMode()});
+$('eCat').addEventListener('change',lotRowsDraw);['eBase','eFx','eVat','eOrig','eCur','eDed'].forEach(id=>$(id).addEventListener('input',lotRowsDraw));
 $('eCancel').addEventListener('click',async()=>{$('expForm').hidden=true;EDIT=null;const n=NEW;NEW=[];PEND=[];GONE=[];for(const d of n)await rmDoc(d)});
 $('aExp').addEventListener('click',e=>{const r=e.target.closest('[data-e]');if(!r)return;const x=exps.find(z=>z.id===r.dataset.e);if(x){eFill(x);$('expForm').scrollIntoView({block:'nearest'})}});
 $('expForm').addEventListener('submit',async e=>{e.preventDefault();
   const old=exps.find(z=>z.id===EDIT),o=$('eOrig').value;
-  const x={id:EDIT||'e'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),date:$('eDate').value||today(),cat:$('eCat').value,orig:o,sup:$('eSup').value.trim(),nif:$('eNif').value.trim(),num:$('eNum').value.trim(),desc:$('eDesc').value.trim(),base:eBaseEur(),cur:$('eCur').value,fx:$('eCur').value==='EUR'?0:num($('eFx').value),amt:num($('eBase').value),vat:o==='es'||o==='eu'?+$('eVat').value:0,ded:o==='es'?$('eDed').checked:o==='eu',saved:Date.now()};
+  const x={id:EDIT||'e'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),date:$('eDate').value||today(),cat:$('eCat').value,orig:o,sup:$('eSup').value.trim(),nif:$('eNif').value.trim(),num:$('eNum').value.trim(),desc:$('eDesc').value.trim(),ord:$('eCat').value==='goods'?'':$('eOrd').value,base:eBaseEur(),cur:$('eCur').value,fx:$('eCur').value==='EUR'?0:num($('eFx').value),amt:num($('eBase').value),vat:o==='es'||o==='eu'?+$('eVat').value:0,ded:o==='es'?$('eDed').checked:o==='eu',saved:Date.now()};
   if(!x.base){flash(x.cur!=='EUR'&&!x.fx?'Укажите курс валюты':'Укажите сумму',1);return}
   if(o==='eu'&&!x.nif)flash('Для покупки в ЕС нужен VAT-номер поставщика (для 349)',1);
+  if(x.cat==='goods'){const rows=LROWS.map(l=>({id:l.id,desc:String(l.desc||'').trim(),price:num(l.price),sold:(l.sold||[]).filter(Boolean)})).filter(l=>l.desc||l.price||l.sold.length);
+    if(rows.length){if(rows.some(l=>!(l.price>0))){flash('Укажите цену у каждого лота',1);return}x.lots=rows}
+    else if(old&&(old.sold||(old.lots&&old.lots.some(l=>l.sold&&l.sold.length))))x.lots=old.lots||[{id:'L1',desc:old.desc||old.sup||'Закупка',price:eT(old).cost,sold:old.sold||[]}]}
+  else if(old&&old.lots&&old.lots.some(l=>l.sold&&l.sold.length)){flash('По этой закупке уже списаны продажи — категорию менять нельзя',1);return}
   x.docs=PEND.slice();delete x.doc;NEW=[];const gone=GONE;GONE=[];setTimeout(()=>gone.forEach(rmDoc),0);
-  exps=exps.filter(z=>z.id!==x.id).concat(x);lsPut({exps});$('expForm').hidden=true;EDIT=null;AY=+x.date.slice(0,4);renderAcc();flash('Расход сохранён');await putDoc('expenses',x)});
+  exps=exps.filter(z=>z.id!==x.id).concat(x);lsPut({exps});$('expForm').hidden=true;EDIT=null;AY=+x.date.slice(0,4);if(ASUB==='pu'||ASUB==='ex')ASUB=x.cat==='goods'?'pu':'ex';renderAcc();flash(x.cat==='goods'?'Закупка товара сохранена':'Расход сохранён');await putDoc('expenses',x)});
 $('eDel').addEventListener('click',async()=>{const id=EDIT;if(!id)return;if($('eDel').dataset.c!=='1'){$('eDel').dataset.c='1';$('eDel').textContent='Точно удалить?';setTimeout(()=>{$('eDel').dataset.c='';$('eDel').textContent='Удалить'},4000);return}
   const gone=exps.find(z=>z.id===id);exps=exps.filter(z=>z.id!==id);lsPut({exps});$('expForm').hidden=true;EDIT=null;renderAcc();flash('Расход удалён');await delDoc('expenses',id);for(const d of docsOf(gone))await rmDoc(d);for(const d of NEW)await rmDoc(d);NEW=[]});
 /* ---------- invoice scans for expenses ----------
@@ -1314,9 +1590,9 @@ function applyOcr(r){const set=(id,v)=>{if(v!=null&&v!==''){const el=$(id);el.va
   if(r.notes)warn.push(esc(String(r.notes).slice(0,300)));
   $('eOcrSt').innerHTML='<b>Поля заполнены по фото</b> (подсвечены) — проверьте их перед сохранением.'+(warn.length?'<br>'+warn.join('<br>'):'')}
 $('eOcr').addEventListener('click',recognise);
-$('aOcrExp').addEventListener('click',()=>{eFill(null);AUTO=true;$('eFile').click()});
+$('aOcrExp').addEventListener('click',()=>{eFill(null);$('eCat').value=ASUB==='pu'?'goods':'other';eMode();AUTO=true;$('eFile').click()});
 ['eDate','eCat','eOrig','eSup','eNif','eNum','eDesc','eBase','eVat'].forEach(id=>$(id).addEventListener('input',()=>$(id).classList.remove('ocr')));
-async function initOcr(){try{let s=null;if(IN_CLAUDE)s=await claude.use('sample');else s=apiSample();if(!s){SAMPLE=null;$('aOcrExp').hidden=true;$('eOcrBox').hidden=true;return}const l=await s.limits().catch(()=>null);if(!l||!l.images)return;SAMPLE=s;SLIM=l;$('aOcrExp').hidden=false;$('eOcrBox').hidden=false}catch(e){}}
+async function initOcr(){try{let s=null;if(IN_CLAUDE)s=await claude.use('sample');else s=SUPA_ON?sbSample():apiSample();if(!s){SAMPLE=null;$('aOcrExp').hidden=true;$('eOcrBox').hidden=true;return}const l=await s.limits().catch(()=>null);if(!l||!l.images)return;SAMPLE=s;SLIM=l;$('aOcrExp').hidden=false;$('eOcrBox').hidden=false}catch(e){}}
 initOcr();
 
 /* fixed assets */
@@ -1358,7 +1634,7 @@ function rowsF(){const r=qRange(AY,AQ),rows=[['Fecha alta','Descripción','Prove
 const rowsFN=()=>'Libro_bienes_inversion_'+perF()+'.csv';
 $('aCsvF').addEventListener('click',async()=>{try{await csv(rowsF(),rowsFN());flash('Готово')}catch(e){aErr(e)}});
 function rowsS(){const s=sums(qRange(AY,AQ)),rows=[['Concepto','Importe']];
-  rows.push(['Periodo',AQ?AQ+'T '+AY:String(AY)],['Ingresos (base)',cn(s.inc)],['Gastos deducibles',cn(s.exp)],['Amortizaciones',cn(s.am)],['Rendimiento neto previo',cn(s.inc-s.exp-s.am)],
+  rows.push(['Periodo',AQ?AQ+'T '+AY:String(AY)],['Ingresos (base)',cn(s.inc)],['Compras de mercaderias',cn(s.pur)],['Coste de mercaderias vendidas',cn(LOTMODE()?s.cogs:s.pur)],['Otros gastos deducibles',cn(s.oth)],['Gastos deducibles (total)',cn(s.exp)],['Amortizaciones',cn(s.am)],['Rendimiento neto previo',cn(s.inc-s.exp-s.am)],
    ['303 · 01 Base 21 %',cn(s.b01)],['303 · 03 Cuota 21 %',cn(s.c03)],['  de ellas REBU: base / cuota',cn(s.rb)+' / '+cn(s.rc)],['303 · 10 Adq. intracomunitarias base',cn(s.b10)],['303 · 11 Adq. intracomunitarias cuota',cn(s.c11)],
    ['303 · 28 Base deducible corrientes',cn(s.b28)],['303 · 29 Cuota deducible corrientes',cn(s.c29)],['303 · 30 Base bienes inversión',cn(s.b30)],['303 · 31 Cuota bienes inversión',cn(s.c31)],['303 · 36 Base adq. intracomunitarias',cn(s.b10)],['303 · 37 Cuota adq. intracomunitarias',cn(s.c11)],
    ['303 · 59 Entregas intracomunitarias',cn(s.c59)],['303 · 60 Exportaciones',cn(s.c60)],['303 · Resultado (estimado)',cn(s.r303)]);
@@ -1368,6 +1644,122 @@ function rowsS(){const s=sums(qRange(AY,AQ)),rows=[['Concepto','Importe']];
 const rowsSN=()=>'Resumen_impuestos_'+perF()+'.csv';
 $('aCsvS').addEventListener('click',async()=>{try{await csv(rowsS(),rowsSN());flash('Готово')}catch(e){aErr(e)}});
 
+/* ---------- tax report PDF (Spanish, for the gestor): 303, 130, 349, year: 390, IRPF, 347, annexes ---------- */
+function y347(y){const iss=hist.filter(isIssued),cp={};
+  iss.filter(h=>inR(h.date,qRange(y,0))&&h.buyer&&h.buyer.country==='ES'&&regOf(h)!=='eu').forEach(h=>{const k=(h.buyer.vat||h.buyer.name);(cp[k]=cp[k]||{k,n:h.buyer.name,t:0,w:'B'}).t+=recT(h).total});
+  exps.filter(x=>inR(x.date,qRange(y,0))&&(x.orig||'es')==='es'&&x.nif).forEach(x=>{const k=x.nif.toUpperCase();(cp[k]=cp[k]||{k,n:x.sup,t:0,w:'A'}).t+=eT(x).total});
+  return Object.values(cp).filter(c=>Math.abs(c.t)>3005.06)}
+const CYR={а:'a',б:'b',в:'v',г:'g',д:'d',е:'e',ё:'e',ж:'zh',з:'z',и:'i',й:'i',к:'k',л:'l',м:'m',н:'n',о:'o',п:'p',р:'r',с:'s',т:'t',у:'u',ф:'f',х:'kh',ц:'ts',ч:'ch',ш:'sh',щ:'shch',ъ:'',ы:'y',ь:'',э:'e',ю:'iu',я:'ia',і:'i',ї:'i',є:'ie',ґ:'g'};
+const lat=v=>String(v??'').replace(/[\u0400-\u04ff]/g,c=>{const l=c.toLowerCase(),t=CYR[l]??'';return c===l?t:t.charAt(0).toUpperCase()+t.slice(1)}).replace(/[Łł]/g,c=>c==='Ł'?'L':'l').replace(/[Đđ]/g,c=>c==='Đ'?'D':'d').replace(/[«»]/g,'"').replace(/[^\x00-\xff]/g,c=>c.normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/[^\x00-\xff]/g,'?'));
+const eur=v=>(Math.round((+v||0)*100)/100).toLocaleString('es-ES',{minimumFractionDigits:2,maximumFractionDigits:2,useGrouping:'always'})+' EUR';
+const REGN={gen:'IVA 21 %',rebu:'REBU',eu:'Intracom.',exp:'Exportacion'},ORIGN={es:'Espana (IVA)',eu:'Adq. intracom.',rebu:'REBU',priv:'Sin IVA'};
+async function taxPdf(){
+  if(!window.jspdf)throw new Error('lib');
+  const {jsPDF}=window.jspdf,doc=new jsPDF({unit:'mm',format:'a4',compress:true});
+  const W=210,M=16,R=W-M,H=297;let y=M,page=1;
+  const per=AQ?AQ+'T '+AY:'Ejercicio '+AY,r=qRange(AY,AQ),s=sums(r);
+  const foot=()=>{doc.setFont('helvetica','normal');doc.setFontSize(7.5);doc.setTextColor(120);doc.text(lat(`${seller.name} · NIF ${seller.nif} · Informe fiscal ${per} · generado ${fd(today())}`),M,H-8);doc.text('Pag. '+page,R,H-8,{align:'right'});doc.setTextColor(0)};
+  const need=h=>{if(y+h>H-16){foot();doc.addPage();page++;y=M}};
+  const h1=t=>{need(14);y+=3;doc.setFont('helvetica','bold');doc.setFontSize(12);doc.setTextColor(25,72,55);doc.text(lat(t),M,y);y+=2;doc.setDrawColor(25,72,55);doc.setLineWidth(.4);doc.line(M,y,R,y);doc.setTextColor(0);y+=5};
+  const row=(a,b,v,o={})=>{need(6);doc.setFont('helvetica',o.bold?'bold':'normal');doc.setFontSize(o.bold?10:9.5);
+    doc.text(lat(a),M,y);if(b){doc.setFontSize(8);doc.setTextColor(110);doc.text(lat(b),M+78,y);doc.setTextColor(0);doc.setFontSize(o.bold?10:9.5)}
+    doc.text(v,R,y,{align:'right'});if(o.line){doc.setDrawColor(200);doc.setLineWidth(.2);doc.line(M,y+1.6,R,y+1.6)}y+=5.6};
+  const note=t=>{doc.setFont('helvetica','italic');doc.setFontSize(8);doc.setTextColor(90);const L=doc.splitTextToSize(lat(t),R-M);need(L.length*3.8+1);doc.text(L,M,y);y+=L.length*3.8+1.5;doc.setTextColor(0)};
+  const table=(cols,rows)=>{const hd=()=>{need(7);doc.setFont('helvetica','bold');doc.setFontSize(7.5);doc.setFillColor(236,241,238);doc.rect(M,y-3.6,R-M,5.2,'F');
+      cols.forEach(c=>doc.text(lat(c.t),c.a==='r'?c.x+c.w:c.x,y,{align:c.a==='r'?'right':'left'}));y+=5.2};
+    hd();doc.setFont('helvetica','normal');doc.setFontSize(7.5);
+    for(const rw of rows){if(y+4.6>H-16){foot();doc.addPage();page++;y=M;hd();doc.setFont('helvetica','normal');doc.setFontSize(7.5)}
+      if(rw.bold)doc.setFont('helvetica','bold');
+      cols.forEach((c,i)=>{let t=lat(rw.v[i]);while(t.length>1&&doc.getTextWidth(t)>c.w)t=t.slice(0,-2)+'…';doc.text(t,c.a==='r'?c.x+c.w:c.x,y,{align:c.a==='r'?'right':'left'})});
+      if(rw.bold)doc.setFont('helvetica','normal');y+=4.6}y+=2};
+  /* header */
+  doc.setFont('helvetica','bold');doc.setFontSize(18);doc.setTextColor(25,72,55);doc.text('Informe fiscal',M,y+4);doc.setTextColor(0);
+  doc.setFontSize(12);doc.text(lat(per),R,y+4,{align:'right'});y+=11;
+  doc.setFont('helvetica','normal');doc.setFontSize(9.5);
+  [`${seller.name} · NIF ${seller.nif}${seller.vat?' · NIF-IVA '+seller.vat:''}`,seller.addr||'',`Periodo: ${fd(r[0])} - ${fd(r[1])} · Regimen IRPF: ${cfg.mode==='edn'?'estimacion directa normal':'estimacion directa simplificada'}`].filter(Boolean).forEach(t=>{doc.text(lat(t),M,y);y+=4.8});
+  note('Calculo orientativo preparado con la aplicacion de facturacion a partir de las facturas emitidas y los gastos registrados. No sustituye a las declaraciones oficiales: revise los importes antes de presentarlos.');
+  /* summary */
+  h1('Resumen del periodo');
+  row('Ingresos (base imponible)',s.inv.length+' facturas',eur(s.inc));
+  row('Compras de mercaderias (para reventa)',s.npur+' facturas',eur(s.pur));
+  if(LOTMODE())row('Coste de las mercaderias vendidas','se deduce al vender',eur(s.cogs));
+  row('Otros gastos deducibles',(s.ex.length-s.npur)+' gastos',eur(s.oth));
+  if(s.am)row('Amortizaciones','',eur(s.am));
+  row('Rendimiento neto previo','',eur(s.inc-s.exp-s.am),{bold:true});
+  /* 303 */
+  h1('Modelo 303 · IVA'+(AQ?'':' (suma del ejercicio)'));
+  row('Regimen general 21 % · base','casilla 01',eur(s.b01));row('Cuota devengada 21 %','casilla 03',eur(s.c03));
+  if(s.rb)row('  de ello REBU: base del margen / cuota','',eur(s.rb)+' / '+eur(s.rc));
+  if(s.b10||s.c11){row('Adquisiciones intracomunitarias · base','casilla 10',eur(s.b10));row('Adquisiciones intracomunitarias · cuota','casilla 11',eur(s.c11))}
+  row('Cuotas soportadas corrientes · base','casilla 28',eur(s.b28));row('Cuotas soportadas corrientes · cuota','casilla 29',eur(s.c29));
+  if(s.b30||s.c31){row('Bienes de inversion · base','casilla 30',eur(s.b30));row('Bienes de inversion · cuota','casilla 31',eur(s.c31))}
+  if(s.c11){row('Adq. intracomunitarias deducibles · base','casilla 36',eur(s.b10));row('Adq. intracomunitarias deducibles · cuota','casilla 37',eur(s.c11))}
+  row('Entregas intracomunitarias exentas','casilla 59',eur(s.c59));if(s.c60)row('Exportaciones','casilla 60',eur(s.c60));
+  row('Resultado'+(s.r303<0?(AQ===4||!AQ?' · a compensar o devolver':' · a compensar'):' · a ingresar'),'',eur(s.r303),{bold:true,line:true});
+  if(AQ){/* 130 */
+    const m=m130(AY,AQ);h1('Modelo 130 · pago fraccionado IRPF');
+    row('Ingresos computables desde el 1 de enero','casilla 01',eur(m.I));
+    row('Gastos fiscalmente deducibles desde el 1 de enero','casilla 02',eur(m.G+m.dj));
+    if(m.dj)note(`Incluye gastos de dificil justificacion ${djPct(AY)} % (${eur(m.dj)}).`);
+    row('Rendimiento neto','casilla 03',eur(m.R));row('20 % del rendimiento','casilla 04',eur(m.c04));
+    row('Pagos fraccionados de trimestres anteriores','casilla 05',eur(m.c05));
+    row('Resultado a ingresar','casilla 07',eur(m.c07),{bold:true,line:true});
+    note('Plazo de presentacion de 303, 130 y 349 de este trimestre: '+({1:'1-20 de abril',2:'1-20 de julio',3:'1-20 de octubre',4:'1-30 de enero de '+(AY+1)})[AQ]+'.')}
+  else{/* year: quarters, 390, IRPF, 347 */
+    h1('Trimestres del ejercicio');
+    table([{t:'Trimestre',x:M,w:30},{t:'Ingresos',x:M+32,w:34,a:'r'},{t:'Gastos',x:M+68,w:34,a:'r'},{t:'303 resultado',x:M+104,w:34,a:'r'},{t:'130 a ingresar',x:R-40,w:40,a:'r'}],
+      [1,2,3,4].map(q=>{const sq=sums(qRange(AY,q));return{v:[q+'T '+AY,eur(sq.inc),eur(sq.exp+sq.am),eur(sq.r303),eur(m130(AY,q).c07)]}}));
+    h1('Modelo 390 · resumen anual de IVA');
+    row('Resultado anual (suma de los cuatro 303)','',eur(s.r303),{bold:true});row('Entregas intracomunitarias del ejercicio','',eur(s.c59));
+    const YC=yearCalc(AY),{z,ei,ef,pre,dj,net,paid}=YC;
+    h1('IRPF · rendimiento de actividad economica (Renta '+AY+')');
+    row('Ingresos de explotacion','',eur(z.I));
+    row('Compras de mercaderias','',eur(s.pur));
+    if(ei||ef){row('Existencias iniciales (1 de enero)','',eur(ei));row('Existencias finales (31 de diciembre)','',eur(ef))}
+    row('Consumo de mercaderias',LOTMODE()?'coste de lo vendido segun inventario':'compras + exist. iniciales - finales',eur(YC.cons),{bold:true});
+    row('Otros gastos','',eur(s.oth));if(s.am)row('Amortizaciones','',eur(s.am));
+    row('Rendimiento neto previo','',eur(pre));
+    if(dj)row(`Gastos de dificil justificacion ${djPct(AY)} % (max. 2.000)`,'',eur(-dj));
+    row('Rendimiento neto','',eur(net),{bold:true,line:true});
+    row('Pagos fraccionados (modelo 130) del ejercicio','',eur(paid));
+    if(ei||ef)note(LOTMODE()?'Existencias segun el inventario por lotes de la aplicacion, valoradas a precio de adquisicion (incluidas comisiones y portes). Las compras se deducen al vender cada lote.':'Las existencias se valoran a precio de adquisicion. Conviene conservar un inventario del genero no vendido a 31 de diciembre.');
+    h1('Modelo 347 · operaciones con terceros > 3.005,06 EUR');
+    const l=y347(AY);
+    if(l.length)table([{t:'NIF',x:M,w:32},{t:'Nombre',x:M+34,w:90},{t:'Clave',x:M+126,w:14},{t:'Importe',x:R-30,w:30,a:'r'}],l.map(c=>({v:[c.k,c.n||'',c.w,eur(c.t)]})));
+    else note('No hay clientes ni proveedores espanoles con operaciones superiores a 3.005,06 EUR: no es necesario presentar el modelo 347.')}
+  /* 349 */
+  const e=Object.values(s.e349),a=Object.values(s.a349);
+  h1('Modelo 349 · operaciones intracomunitarias');
+  if(e.length||a.length)table([{t:'NIF-IVA',x:M,w:40},{t:'Nombre',x:M+42,w:90},{t:'Clave',x:M+134,w:14},{t:'Base',x:R-30,w:30,a:'r'}],[...e.map(c=>({v:[c.v,c.n||'','E',eur(c.b)]})),...a.map(c=>({v:[c.v,c.n||'','A',eur(c.b)]}))]);
+  else note('Sin operaciones intracomunitarias en el periodo.');
+  /* annex: issued invoices */
+  h1('Anexo 1 · Facturas emitidas');
+  const inv=[...s.inv].sort((p,q)=>p.date.localeCompare(q.date)||String(p.num).localeCompare(String(q.num)));
+  if(inv.length){let tb=0,tv=0,tt=0;
+    table([{t:'Fecha',x:M,w:17},{t:'Numero',x:M+18,w:24},{t:'Cliente',x:M+43,w:50},{t:'NIF-IVA',x:M+94,w:28},{t:'Regimen',x:M+123,w:20},{t:'Base',x:R-44,w:21,a:'r'},{t:'Total',x:R-21,w:21,a:'r'}],
+      [...inv.map(h=>{const t=recT(h);tb+=t.base;tv+=t.vat;tt+=t.total;return{v:[fd(h.date),h.num,h.buyer&&h.buyer.name,h.buyer&&h.buyer.vat,REGN[t.reg]||t.reg,cn(t.base),cn(t.total)]}}),{bold:true,v:['','Total','','','',cn(tb),cn(tt)]}])}
+  else note('Sin facturas emitidas en el periodo.');
+  /* annex: expenses */
+  const exAnnex=(title,ex)=>{h1(title);
+  if(ex.length){let tb=0,td=0,tt=0;
+    table([{t:'Fecha',x:M,w:17},{t:'Proveedor',x:M+18,w:46},{t:'NIF',x:M+65,w:26},{t:'N. factura',x:M+92,w:22},{t:'Origen',x:M+115,w:22},{t:'IVA ded.',x:R-44,w:19,a:'r'},{t:'Gasto',x:R-23,w:23,a:'r'}],
+      [...ex.map(x=>{const t=eT(x);tb+=t.base;td+=t.ded;tt+=t.cost;return{v:[fd(x.date),x.sup||CATN[x.cat]||'',x.nif,x.num,ORIGN[t.o]||t.o,cn(t.ded),cn(t.cost)]}}),{bold:true,v:['','Total','','','',cn(td),cn(tt)]}])}
+  else note('Sin registros en el periodo.')};
+  const exs=[...s.ex].sort((p,q)=>p.date.localeCompare(q.date));
+  exAnnex('Anexo 2 · Compras de mercaderias',exs.filter(x=>x.cat==='goods'));
+  exAnnex('Anexo 3 · Otras facturas recibidas y gastos',exs.filter(x=>x.cat!=='goods'));
+  if(LOTMODE()){const L=allLots().filter(l=>l.x.date<=r[1]&&(l.cost-l.sold.filter(z=>z.date<r[0]).reduce((q,z)=>q+num(z.amt),0))>0.004).sort((p,q)=>p.x.date.localeCompare(q.x.date));
+    if(L.length){h1('Inventario por lotes a '+fd(r[1]));let tc=0,tv=0,te=0;
+      table([{t:'Compra',x:M,w:17},{t:'Lote',x:M+18,w:70},{t:'Proveedor',x:M+89,w:36},{t:'Coste',x:R-63,w:20,a:'r'},{t:'Vendido periodo',x:R-42,w:21,a:'r'},{t:'Existencia',x:R-20,w:20,a:'r'}],
+        [...L.map(l=>{const v=l.sold.filter(z=>inR(z.date,r)).reduce((q,z)=>q+num(z.amt),0),e2=l.cost-l.sold.filter(z=>z.date<=r[1]).reduce((q,z)=>q+num(z.amt),0);tc+=l.cost;tv+=v;te+=e2;return{v:[fd(l.x.date),l.desc,l.x.sup,cn(l.cost),cn(v),cn(e2)]}}),{bold:true,v:['','Total','',cn(tc),cn(tv),cn(te)]}])}}
+  if(fixed.some(f=>amIn(f,r))){h1('Anexo 4 · Amortizaciones');
+    table([{t:'Fecha',x:M,w:17},{t:'Bien',x:M+18,w:100},{t:'Coste',x:R-50,w:24,a:'r'},{t:'Amort. periodo',x:R-24,w:24,a:'r'}],fixed.filter(f=>amIn(f,r)).map(f=>({v:[fd(f.date),f.name,cn(num(f.cost)),cn(amIn(f,r))]})))}
+  foot();
+  return doc.output('blob')}
+$('aTax').addEventListener('click',async()=>{const b=$('aTax');b.disabled=true;flash('Готовлю налоговый отчёт…');
+  try{const x=await outFile(await taxPdf(),'Informe_fiscal_'+perF()+'.pdf','application/pdf');flash(x==='cancel'?'Отменено':'Налоговый отчёт готов')}
+  catch(e){e&&e.message==='lib'?flash('Библиотеки не загрузились — обновите страницу',1):aErr(e)}finally{b.disabled=false}});
+
 /* ZIP archive for the gestor: books, issued invoice PDFs, scans of received invoices */
 let JSZ=null;function loadScript(u){return new Promise((r,j)=>{const t=document.createElement('script');t.src=u;t.onload=r;t.onerror=()=>j(new Error('не загрузился '+u));document.head.appendChild(t)})}
 async function jszip(){if(window.JSZip)return window.JSZip;await loadScript('jszip.min.js');return window.JSZip}
@@ -1375,7 +1767,7 @@ const fname=v=>String(v||'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').re
 async function invoicePdf(rec){const keep=S,kq=QR;try{const b0=blank(),c=JSON.parse(JSON.stringify(rec));S={...b0,...c,buyer:{...b0.buyer,...(c.buyer||{})}};S.issued=isIssued(rec);return await makePdf()}finally{S=keep;QR=kq}}
 $('aZip').addEventListener('click',async()=>{const btn=$('aZip');btn.disabled=true;
   try{const Z=await jszip(),z=new Z(),per=perF(),r=qRange(AY,AQ),s=sums(r);const txt=rows=>'\ufeff'+rows.map(x=>x.map(cq).join(';')).join('\r\n');
-    z.file(fname(rowsIN())  ,txt(rowsI()));z.file(fname(rowsEN()),txt(rowsE()));z.file(fname(rowsFN()),txt(rowsF()));z.file(fname(rowsSN()),txt(rowsS()));
+    z.file(fname(rowsIN())  ,txt(rowsI()));z.file(fname(rowsEN()),txt(rowsE()));z.file(fname(rowsFN()),txt(rowsF()));z.file(fname(rowsSN()),txt(rowsS()));try{z.file('Informe_fiscal_'+per+'.pdf',await taxPdf())}catch(e){}
     const inv=[...s.inv].sort((a,b)=>a.date.localeCompare(b.date));let i=0,miss=0;
     for(const h of inv){i++;flash(`Счета в PDF: ${i} из ${inv.length}…`);try{z.file('Facturas_emitidas/Factura_'+fname(h.num)+'.pdf',await invoicePdf(h))}catch(e){miss++}}
     render();let k=0;const ex=[...s.ex].sort((a,b)=>a.date.localeCompare(b.date));
@@ -1415,7 +1807,7 @@ $('logout').addEventListener('click',()=>$('aOut').click());
   if(st==='available'){b.hidden=false;b.onclick=async()=>{b.disabled=true;try{await d.install.request();flash('Приложение установлено — его можно открыть из Dock или Launchpad')}catch(e){flash('Не удалось установить: '+(e&&(e.message||e.code)||e),1)}finally{b.disabled=false}}}
   else if(st==='installed'&&d.install.open){b.hidden=false;b.textContent='Открыть как приложение';b.onclick=()=>d.install.open()}}catch(e){}})();
 
-if(!IN_CLAUDE){$('apiBox').hidden=false;$('apiKey').value=lsGet().apiKey||'';$('apiSave').addEventListener('click',()=>{lsPut({apiKey:$('apiKey').value.trim()});initOcr();flash($('apiKey').value.trim()?'Ключ сохранён в этом браузере':'Ключ удалён')})}
+if(!IN_CLAUDE&&!SUPA_ON){$('apiBox').hidden=false;$('apiKey').value=lsGet().apiKey||'';$('apiSave').addEventListener('click',()=>{lsPut({apiKey:$('apiKey').value.trim()});initOcr();flash($('apiKey').value.trim()?'Ключ сохранён в этом браузере':'Ключ удалён')})}
 function firstRun(){$('firstRun').hidden=ROLE!=='admin'||!!(seller.name&&seller.nif)}
 $('frGo').addEventListener('click',()=>{$('sellerBox').open=true;$('sellerBox').scrollIntoView({block:'start'});$('sName').focus()});
 ['sName','sNif'].forEach(id=>$(id).addEventListener('input',firstRun));firstRun();

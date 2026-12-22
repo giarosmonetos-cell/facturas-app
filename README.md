@@ -94,6 +94,11 @@ python3 -m http.server 8000
 
 Пустой `config.js` = прежний одиночный режим, данные только в браузере.
 
+### Распознавание сканов на сайте
+
+Фото и PDF расходных счетов распознаёт функция `ocr` в Supabase (файл `supabase-ocr.ts`, Edge Functions → Deploy a new function → Via Editor, имя `ocr`). Ключ Anthropic хранится только в Supabase: **Edge Functions → Secrets → `ANTHROPIC_API_KEY`**. Распознавать могут администратор и бухгалтер, у клиентов этой функции нет. Ключ создаётся на console.anthropic.com, запросы оплачиваются по тарифам Anthropic API.
+
+
 ## Где хранятся данные
 
 | Где запущено | Счета и расходы | Сканы | Распознавание |

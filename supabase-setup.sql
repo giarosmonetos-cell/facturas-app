@@ -167,3 +167,6 @@ grant usage on schema public to authenticated;
 grant select, insert, update, delete on public.profiles, public.invites, public.docs to authenticated;
 revoke all on public.profiles, public.invites, public.docs from anon;
 grant execute on function public.my_role(), public.my_vat() to authenticated;
+-- функция распознавания (Edge Function «ocr») проверяет роль пользователя
+grant usage on schema public to service_role;
+grant select on public.profiles to service_role;
