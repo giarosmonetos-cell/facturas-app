@@ -1,6 +1,6 @@
 /* Facturas service worker: the app opens and works without a connection.
    Bump VERSION when any app file changes; the page then offers the update. */
-const VERSION = 'facturas-v16';
+const VERSION = 'facturas-v17';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png',
   './html2canvas.min.js', './jspdf.umd.min.js', './qrcode.js', './jszip.min.js', './config.js', './supabase.js'];
 const RUNTIME = 'facturas-runtime';
