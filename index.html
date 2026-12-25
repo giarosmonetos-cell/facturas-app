@@ -677,7 +677,7 @@ function sbSample(){if(!SB||!(ROLE==='admin'||ROLE==='accountant'))return null;
 /* ---------- online mode with roles: admin / accountant / client (Supabase) ---------- */
 const CFG=window.FACTURAS_CONFIG||{};
 const SUPA_ON=!IN_CLAUDE&&!!(CFG.supabaseUrl&&CFG.supabaseAnonKey&&window.supabase);
-let SB=null,ME=null,ROLE='admin',CLAIMS=[];
+let SB=null,ME=null,ROLE='admin',CLAIMS=[],SPLIT=null;
 const RN={admin:'администратор',accountant:'бухгалтер',client:'клиент',none:'нет доступа'};
 const docId=n=>String(n).replace(/[^\w.~:@+-]/g,'_')||'x';
 const QKEY=()=>'facturas-queue:'+(ME&&ME.id||'');
@@ -1531,7 +1531,7 @@ $('eLotAdd').addEventListener('click',()=>{LROWS.push({id:'L'+Date.now().toStrin
 $('eLotRows').addEventListener('input',e=>{const r=e.target.closest('[data-i]');if(!r)return;const l=LROWS[+r.dataset.i];l[e.target.dataset.f]=e.target.dataset.f==='price'?e.target.value:e.target.value;clearTimeout(lotRowsDraw.t);lotRowsDraw.t=setTimeout(()=>{const a=document.activeElement,i=a&&a.closest('[data-i]')?.dataset.i,f=a&&a.dataset.f,pos=a&&a.selectionStart;lotRowsDraw();if(i!=null){const n=$('eLotRows').querySelector(`[data-i="${i}"] [data-f="${f}"]`);if(n){n.focus();try{n.setSelectionRange(pos,pos)}catch(x){}}}},600)});
 $('eLotRows').addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(!b)return;LROWS.splice(+b.dataset.del,1);lotRowsDraw()});
 function eFill(x){EDIT=x?x.id:null;$('eDate').value=x?x.date:today();$('eCat').value=x?x.cat:'goods';$('eOrig').value=x?x.orig||'es':'es';$('eSup').value=x?x.sup||'':'';$('eNif').value=x?x.nif||'':'';$('eNum').value=x?x.num||'':'';$('eDesc').value=x?x.desc||'':'';$('eCur').value=x&&x.cur||'EUR';$('eFx').value=x&&x.fx?String(x.fx).replace('.',','):'';$('eBase').value=x?String(x.cur&&x.cur!=='EUR'?x.amt:x.base).replace('.',','):'';$('eVat').value=x?String(x.vat||21):'21';$('eDed').checked=x?x.ded!==false:true;$('eFile').value='';$('eCam').value='';
-  PEND=docsOf(x).map(d=>({...d}));NEW=[];GONE=[];AUTO=false;if(OCRC)OCRC.abort();$('eOcrSt').hidden=true;document.querySelectorAll('#expForm .ocr').forEach(e=>e.classList.remove('ocr'));drawAtt();$('eEnh').checked=true;
+  PEND=docsOf(x).map(d=>({...d}));NEW=[];GONE=[];AUTO=false;SPLIT=null;if(OCRC)OCRC.abort();$('eOcrSt').hidden=true;document.querySelectorAll('#expForm .ocr').forEach(e=>e.classList.remove('ocr'));drawAtt();$('eEnh').checked=true;
   $('eOrd').innerHTML='<option value="">— не привязан —</option>'+hist.filter(isIssued).sort((a,b)=>(b.date||'').localeCompare(a.date||'')).map(h=>`<option value="${esc(h.num)}">${esc(h.num)} · ${fd(h.date)} · ${esc(h.buyer&&h.buyer.name||'')}</option>`).join('');$('eOrd').value=x&&x.ord||'';
   LROWS=x&&Array.isArray(x.lots)?JSON.parse(JSON.stringify(x.lots)).map(l=>({...l,price:l.price})):[];
   $('eDel').hidden=!x;$('expForm').hidden=false;eMode()}
@@ -1549,7 +1549,9 @@ $('expForm').addEventListener('submit',async e=>{e.preventDefault();
     else if(old&&(old.sold||(old.lots&&old.lots.some(l=>l.sold&&l.sold.length))))x.lots=old.lots||[{id:'L1',desc:old.desc||old.sup||'Закупка',price:eT(old).cost,sold:old.sold||[]}]}
   else if(old&&old.lots&&old.lots.some(l=>l.sold&&l.sold.length)){flash('По этой закупке уже списаны продажи — категорию менять нельзя',1);return}
   x.docs=PEND.slice();delete x.doc;NEW=[];const gone=GONE;GONE=[];setTimeout(()=>gone.forEach(rmDoc),0);
-  exps=exps.filter(z=>z.id!==x.id).concat(x);lsPut({exps});$('expForm').hidden=true;EDIT=null;AY=+x.date.slice(0,4);if(ASUB==='pu'||ASUB==='ex')ASUB=x.cat==='goods'?'pu':'ex';renderAcc();flash(x.cat==='goods'?'Закупка товара сохранена':'Расход сохранён');await putDoc('expenses',x)});
+  exps=exps.filter(z=>z.id!==x.id).concat(x);lsPut({exps});$('expForm').hidden=true;EDIT=null;AY=+x.date.slice(0,4);if(ASUB==='pu'||ASUB==='ex')ASUB=x.cat==='goods'?'pu':'ex';renderAcc();const sp=SPLIT&&!old&&$('eSplit')&&$('eSplit').checked?SPLIT:null;SPLIT=null;let y=null;
+  if(sp&&x.cat!=='goods'){y={...x,id:'e'+Date.now().toString(36)+Math.random().toString(36).slice(2,6)+'r',orig:'priv',base:sp.rest,amt:sp.rest,cur:'EUR',fx:0,vat:0,ded:false,ord:x.ord,docs:[],desc:((x.desc?x.desc+' — ':'')+'часть без НДС (документ приложен к расходу на '+money(x.base)+')').slice(0,200),saved:Date.now()+1};delete y.lots;exps=exps.concat(y);lsPut({exps});renderAcc()}
+  flash(y?'Сохранено двумя расходами: с НДС и без НДС':x.cat==='goods'?'Закупка товара сохранена':'Расход сохранён');await putDoc('expenses',x);if(y)await putDoc('expenses',y)});
 $('eDel').addEventListener('click',async()=>{const id=EDIT;if(!id)return;if($('eDel').dataset.c!=='1'){$('eDel').dataset.c='1';$('eDel').textContent='Точно удалить?';setTimeout(()=>{$('eDel').dataset.c='';$('eDel').textContent='Удалить'},4000);return}
   const gone=exps.find(z=>z.id===id);exps=exps.filter(z=>z.id!==id);lsPut({exps});$('expForm').hidden=true;EDIT=null;renderAcc();flash('Расход удалён');await delDoc('expenses',id);for(const d of docsOf(gone))await rmDoc(d);for(const d of NEW)await rmDoc(d);NEW=[]});
 /* ---------- invoice scans for expenses ----------
@@ -1637,7 +1639,7 @@ async function blobOf(d){if(PBLOB[d.id])return PBLOB[d.id];if(d.k==='a'&&SUPA_ON
 const OCR_PROMPT=()=>`You read photos/scans of a purchase invoice (factura, factura simplificada/ticket or foreign invoice) received by a Spanish self-employed coin and banknote dealer.
 The BUYER (our side) is ${seller.name}, NIF ${seller.nif}. The SUPPLIER is the other party who issued the document — never return our own name or NIF as supplier.
 Read all pages together and reply with only one JSON object:
-{"date":"YYYY-MM-DD invoice date","supplier":"issuer name","nif":"issuer NIF/CIF/VAT number exactly as printed, or empty","number":"invoice number","description":"what was bought, max 8 words, in the document's language","base":number total WITHOUT VAT (taxable base; if several VAT rates, sum of bases),"vat_rate":21|10|4|0 main rate,"vat_amount":number,"total":number amount payable,"currency":"EUR or other code","origin":"es"|"eu"|"rebu"|"priv","category":"goods"|"ship"|"fees"|"gestor"|"phone"|"soft"|"travel"|"supplies"|"rent"|"tax"|"other","buyer_nif_on_invoice":true|false,"notes":"short Russian note about anything unclear, or empty"}
+{"date":"YYYY-MM-DD invoice date","supplier":"issuer name","nif":"issuer NIF/CIF/VAT number exactly as printed, or empty","number":"invoice number","description":"what was bought, max 8 words, in the document's language","base":number total WITHOUT VAT (taxable base; if several VAT rates, sum of bases),"vat_rate":21|10|4|0 main rate,"base_at_rate":number base of only the lines taxed at vat_rate (lines at 0 %, exempt, suplidos or fees excluded),"vat_amount":number,"total":number amount payable,"currency":"EUR or other code","origin":"es"|"eu"|"rebu"|"priv","category":"goods"|"ship"|"fees"|"gestor"|"phone"|"soft"|"travel"|"supplies"|"rent"|"tax"|"other","buyer_nif_on_invoice":true|false,"notes":"short Russian note about anything unclear, or empty"}
 Rules: origin "eu" = supplier VAT number from another EU country and no Spanish VAT charged (reverse charge / intra-community). origin "rebu" = text mentions "régimen especial de bienes usados" or "objetos de colección" / margin scheme — then base = total and vat_rate 0. origin "priv" = private person, receipt without VAT, or non-EU. Otherwise "es". category "goods" for coins, banknotes or other items bought for resale. Numbers use a dot as decimal separator, no thousands separators. Use null for a number you cannot read.`;
 async function recognise(){
   if(!SAMPLE){flash(IN_CLAUDE?'Распознавание недоступно в этом окне':'Укажите ключ Anthropic API в разделе Учёт → Данные',1);return}
@@ -1664,12 +1666,15 @@ function applyOcr(r){const set=(id,v)=>{if(v!=null&&v!==''){const el=$(id);el.va
   set('eSup',r.supplier&&String(r.supplier).slice(0,120));set('eNif',r.nif&&String(r.nif).replace(/\s/g,'').slice(0,20));set('eNum',r.number&&String(r.number).slice(0,40));set('eDesc',r.description&&String(r.description).slice(0,120));
   const n=v=>typeof v==='number'&&isFinite(v)?v:num(v);let base=n(r.base),tot=n(r.total),rate=[21,10,4,0].includes(+r.vat_rate)?+r.vat_rate:21;
   if(o==='rebu'||o==='priv'){base=tot||base}else if(!base&&tot&&o==='es')base=r2(tot/(1+rate/100));
+  SPLIT=null;const va=n(r.vat_amount);
+  if(o==='es'&&rate>0&&base&&va>0&&Math.abs(r2(base*rate/100)-va)>0.05){const bt=n(r.base_at_rate),tb=bt>0&&Math.abs(r2(bt*rate/100)-va)<=0.05?r2(bt):r2(va*100/rate);if(tb>0&&tb<base-0.05){SPLIT={rest:r2(base-tb),taxed:tb,va};base=tb}}
   if(base)set('eBase',String(r2(base)).replace('.',','));if(o==='es'||o==='eu'){$('eVat').value=String(o==='eu'&&!rate?21:rate);$('eVat').classList.add('ocr')}
   if(o==='es'){$('eDed').checked=r.buyer_nif_on_invoice!==false&&rate>0}
   eMode();
   const warn=[],cu=String(r.currency||'EUR').toUpperCase();if(cu!=='EUR'){if([...$('eCur').options].some(o=>o.value===cu)){$('eCur').value=cu;$('eCur').classList.add('ocr');eMode();warn.push('Счёт в '+esc(cu)+' — укажите курс ЕЦБ на дату счёта.')}else warn.push('Счёт в валюте '+esc(cu)+' — пересчитайте сумму в евро вручную.')}
   if(o==='es'&&r.buyer_nif_on_invoice===false)warn.push('На счёте нет вашего NIF — НДС по такому чеку к вычету не принимается.');
-  if(o==='es'&&base&&tot&&Math.abs(base*(1+rate/100)-tot)>0.05)warn.push('Сумма с НДС на счёте '+money(tot)+' не сходится с расчётом — проверьте.');
+  if(o==='es'&&!SPLIT&&base&&tot&&Math.abs(base*(1+rate/100)-tot)>0.05)warn.push('Сумма с НДС на счёте '+money(tot)+' не сходится с расчётом — проверьте.');
+  if(SPLIT)warn.push(`В счёте есть строки без НДС. С НДС ${rate} %: ${money(SPLIT.taxed)} (НДС ${money(SPLIT.va)}) — это поставлено в сумму. <label style="display:flex;gap:6px;align-items:center;margin-top:4px"><input type="checkbox" id="eSplit" checked> Остаток без НДС ${money(SPLIT.rest)} сохранить отдельным расходом</label>`);
   if(r.notes)warn.push(esc(String(r.notes).slice(0,300)));
   $('eOcrSt').innerHTML='<b>Поля заполнены по фото</b> (подсвечены) — проверьте их перед сохранением.'+(warn.length?'<br>'+warn.join('<br>'):'')}
 $('eOcr').addEventListener('click',recognise);
