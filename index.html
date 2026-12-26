@@ -1627,9 +1627,16 @@ $('eAtt').addEventListener('click',async e=>{const rm=e.target.closest('[data-rm
   const t=e.target.closest('[data-v]');if(t)openDoc(PEND[+t.dataset.v])});
 async function openDocs(ds,title){ds=(ds||[]).filter(Boolean);if(!ds.length){flash('Файл не приложен',1);return}
   $('vTit').textContent=title+(ds.length>1?' · '+ds.length+' файла':'');$('vOpen').hidden=true;$('vBody').innerHTML='<p style="color:#fff">Загрузка…</p>';$('vBody').style.display='block';$('viewer').hidden=false;
-  const out=[];for(const d of ds){try{if(d.type==='application/pdf'){const r=await pdfPages(await blobOf(d),30,1400);for(const im of r.images)out.push(await b2d(im))}else{const u=await docUrl(d);if(u)out.push(u)}}catch(e){out.push('')}}
-  if($('viewer').hidden)return;$('vBody').innerHTML=out.map(u=>u?`<img alt="" src="${esc(u)}" style="display:block;margin:0 auto 10px">`:'<p style="color:#fff">Не удалось открыть один из файлов</p>').join('');
-  if(ds.length===1){const u=await docUrl(ds[0]);if(u&&ds[0].k!=='d'){$('vOpen').href=u;$('vOpen').hidden=false}}}
+  const out=[],MISS='Файл не найден в хранилище. Если вы работаете на сайте, загрузите оригиналы через «Учёт» → «Данные» → «Восстановить из файла».';let one='';
+  for(const d of ds){let b=null;try{b=await blobOf(d)}catch(e){}
+    if(!b){try{const u=await docUrl(d);if(u&&!/^data:/.test(u)){const r=await fetch(u);if(r.ok)b=await r.blob()}else if(u)b=await (await fetch(u)).blob()}catch(e){}}
+    if(!b||!b.size){out.push({err:MISS});continue}
+    const isPdf=d.type==='application/pdf'||b.type==='application/pdf';const ou=URL.createObjectURL(b);if(ds.length===1)one=ou;
+    if(isPdf){try{const r=await pdfPages(b,30,1400);if(!r.images.length)throw 0;for(const im of r.images)out.push({img:await b2d(im)})}catch(e){out.push({pdf:ou})}}
+    else out.push({img:ou})}
+  if($('viewer').hidden)return;
+  $('vBody').innerHTML=out.map(o=>o.img?`<img alt="" src="${esc(o.img)}" style="display:block;margin:0 auto 10px;max-width:100%">`:o.pdf?`<iframe title="PDF" src="${esc(o.pdf)}" style="display:block;width:100%;height:80vh;border:0;background:#fff;margin:0 auto 10px"></iframe>`:`<p style="color:#fff;max-width:520px;margin:20px auto">${esc(o.err)}</p>`).join('');
+  if(one){$('vOpen').href=one;$('vOpen').hidden=false}}
 async function openDoc(d){if(!d)return;return openDocs([d],d.name||'Документ')}
 $('vClose').addEventListener('click',()=>{$('viewer').hidden=true;$('vBody').innerHTML='';$('vBody').style.display=''});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('viewer').hidden)$('vClose').click()});
